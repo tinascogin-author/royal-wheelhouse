@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash · Player Display</title>
-<link rel="stylesheet" href="style.css?v=dashboard">
-<script type="module" src="display.js?v=doodlers-code"></script>
+<link rel="stylesheet" href="style.css?v=team-play">
+<script type="module" src="display.js?v=team-play"></script>
 </head>
 <body class="player-display">
 <header><h1>Doodle Dash</h1></header>
 <main>
-<section class="stage" aria-label="Current round">
+<section class="stage welcome-stage" aria-label="Welcome and categories">
 <p id="party"></p>
 <h2 id="round"></h2>
-<p id="phase" aria-live="polite"></p>
-<div id="clock" role="timer" hidden></div>
+<h2>Categories</h2>
+<ul id="player-categories"></ul>
 </section>
 <section id="audience-panel" aria-label="Party dashboard">
-<div id="results-panel">
+<div id="results-panel" hidden>
 <h2>Party results</h2>
 <p id="results-empty">No completed rounds yet.</p>
 <ol id="completed-rounds" reversed></ol>
 </div>
-<div id="leaderboard-panel" hidden>
-<h2>Leaderboard</h2>
-<p id="leaderboard-empty">No points yet.</p>
+<div id="leaderboard-panel">
+<h2>Team leaderboard</h2>
+<p id="leaderboard-empty">No team points yet.</p>
 <ol id="leaderboard"></ol>
 </div>
 <div id="code-panel" hidden>
@@ -38,6 +38,7 @@
 </div>
 </section>
 <section class="drawing-key" aria-label="Drawing symbols">
+<div id="welcome-code"></div>
 <h2>Drawing symbols</h2>
 <ul class="symbol-grid" id="audience-symbols"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-1 7 5 2 9 5l3 3 3-3c4-3 10 2 6 7z"/></svg><span>Love</span></li>
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span>Star / Fame</span></li>

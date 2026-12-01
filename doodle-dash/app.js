@@ -1,5 +1,6 @@
 const banks = {
   "Book Titles": ["The Secret Garden", "A Wrinkle in Time", "Charlotte’s Web", "Treasure Island", "The Little Prince", "Anne of Green Gables"],
+  "Artwork Titles": ["Mona Lisa", "The Starry Night", "The Scream", "Girl with a Pearl Earring", "American Gothic", "The Great Wave off Kanagawa"],
   "Writing & Storytelling": ["Plot twist", "Cliffhanger", "Writer’s block", "Flashback", "Unreliable narrator", "Happy ending"],
   "Genres, Tropes & Themes": ["Time travel", "Found family", "Haunted house", "Enemies to lovers", "Space opera", "Locked-room mystery"],
   "Art & Illustration": ["Self-portrait", "Watercolor", "Comic strip", "Stick figure", "Color wheel", "Still life"],
@@ -9,8 +10,8 @@ const banks = {
 
 const el = id => document.getElementById(id);
 const storageKey = "doodle-dash-v1";
-const phases = ["ready", "think", "draw-ready", "draw", "post", "guess", "score"];
-const timed = new Set(["think", "draw", "guess"]);
+const phases = ["ready", "think", "draw-ready", "draw", "score"];
+const timed = new Set(["think", "draw"]);
 const makeParty = name => ({ name, competitions: [], results: [], round: null });
 const data = JSON.parse(localStorage.getItem(storageKey)) ?? {
   party: makeParty("Doodle Dash Party"), archive: [], competitions: [],
@@ -32,19 +33,76 @@ if (data.customPrompts?.[oldBooksCategory]) {
   delete data.customPrompts[oldBooksCategory];
 }
 
-const save = () => localStorage.setItem(storageKey, JSON.stringify(data));
+const save = () => {
+  data.playerCategories = categoryNames().filter(category => categoryPrompts(category).length);
+  localStorage.setItem(storageKey, JSON.stringify(data));
+};
 const formatHandle = value => value.trim().replace(/^@+/, "").trim();
 const setStatus = message => { el("status").textContent = message; };
 
 const audienceView = el("audience-view");
-audienceView.value = data.party.audienceView ?? "results";
+audienceView.value = data.party.audienceView ?? "leaderboard";
 audienceView.addEventListener("change", () => {
   data.party.audienceView = audienceView.value;
   save();
 });
 el("open-cheat-sheet").addEventListener("click", () => el("cheat-sheet").showModal());
 
-const categoryNames = () => [...Object.keys(banks), ...(data.specialCategories ?? [])];
+const teams = () => data.party.teams ?? [];
+const nameKey = name => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+function renderArtists() {
+  const artist = el("artist");
+  const previous = artist.value;
+  const members = teams().find(team => team.name === el("drawing-team").value)?.members ?? [];
+  artist.replaceChildren(...members.map(member => new Option(member)));
+  if (members.includes(previous)) artist.value = previous;
+}
+
+function renderTeams() {
+  for (const id of ["drawing-team", "winning-team"]) {
+    const select = el(id);
+    const previous = select.value;
+    select.replaceChildren(new Option("Select a team", ""), ...teams().map(team => new Option(team.name)));
+    if (teams().some(team => team.name === previous)) select.value = previous;
+  }
+  renderArtists();
+  el("teams-empty").hidden = teams().length > 0;
+  el("teams").replaceChildren(...teams().map(({name, members}) => {
+    const row = document.createElement("li");
+    row.textContent = name + " · " + members.join(", ");
+    return row;
+  }));
+}
+
+el("drawing-team").addEventListener("change", renderArtists);
+el("add-team").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = el("team-name").value.trim();
+  const members = [1, 2, 3].map(number => formatHandle(el("team-member-" + number).value)).filter(Boolean);
+  const keys = members.map(nameKey);
+  const existingMembers = new Set(teams().flatMap(team => team.members.map(nameKey)));
+  const status = el("team-status");
+  if (!name || teams().some(team => nameKey(team.name) === nameKey(name))) {
+    status.textContent = "Enter a unique team name.";
+    return;
+  }
+  if (members.length < 2 || new Set(keys).size !== keys.length || keys.some(key => existingMembers.has(key))) {
+    status.textContent = "Enter two or three different players who aren’t already on a team.";
+    return;
+  }
+  (data.party.teams ??= []).push({ name, members });
+  save();
+  renderTeams();
+  event.currentTarget.reset();
+  if (!el("drawing-team").value) {
+    el("drawing-team").value = name;
+    renderArtists();
+  }
+  status.textContent = name + " added.";
+});
+
+const categoryNames = () => [...new Set([...Object.keys(banks), ...(data.specialCategories ?? [])])];
 const categoryPrompts = category => {
   if (Object.hasOwn(data.promptBanks ?? {}, category)) return data.promptBanks[category];
   const starters = Object.hasOwn(banks, category) ? banks[category] : [];
@@ -189,21 +247,18 @@ function renderRound() {
   const { round, name } = data.party;
   const phase = round?.phase;
   el("party").textContent = name;
-  el("round").textContent = round ? `@${round.artist} · ${round.category}` : "Ready to doodle?";
+  el("round").textContent = round ? `@${round.artist}${round.team ? " · " + round.team : ""} · ${round.category}` : "Ready to doodle?";
   el("phase").textContent = ({
-    ready: "Send the prompt privately", think: "Think", "draw-ready": "Ready to draw", draw: "Draw",
-    post: "Post the sketch", guess: "Guess", score: "Round complete",
+    ready: "Send the prompt privately", think: "Think", "draw-ready": "Ready to draw", draw: "Draw and guess", score: "Round complete",
   })[phase] ?? "Set up a round to begin.";
   el("instruction").textContent = ({
     ready: "DM the artist before starting the timer.",
-    post: "Start guessing once the artist posts their sketch in Discord.",
-    guess: "End guessing early as soon as someone gets it right.",
+    draw: "Draw in Discord Whiteboard while everyone guesses. End the round when a team gets it right.",
   })[phase] ?? "";
   const advance = el("advance");
   advance.hidden = !round || phase === "score";
   advance.textContent = ({
-    ready: "Go · Think", think: "End thinking", "draw-ready": "Go · Draw", draw: "Finish drawing",
-    post: "Go · Guess", guess: "End guessing",
+    ready: "Go · Think", think: "End thinking", "draw-ready": "Go · Draw and guess", draw: "End round",
   })[phase] ?? "";
   el("setup").hidden = Boolean(round);
   const privatePrompt = el("private");
@@ -211,6 +266,9 @@ function renderRound() {
   privatePrompt.open = false;
   el("prompt").textContent = phase === "ready" ? round.prompt : "";
   el("score").hidden = phase !== "score";
+  el("team-score").hidden = !round?.team;
+  el("legacy-score").hidden = Boolean(round?.team);
+  el("no-guess").textContent = round?.team ? "No correct guess · award drawing team" : "No correct guess · award artist";
   el("crowd-controls").hidden = !["draw-ready", "draw"].includes(phase);
   el("crowd-mode").value = round?.crowdMode ?? "off";
   renderCrowdCard(round);
@@ -238,9 +296,10 @@ function updateClock() {
 
 function standings(results) {
   const counts = new Map();
-  for (const { winner } of results) {
-    const key = winner.toLowerCase();
-    const entry = counts.get(key) ?? { winner, points: 0 };
+  for (const { winner, drawingTeam } of results) {
+    const label = drawingTeam ? winner : "@" + winner;
+    const key = (drawingTeam ? "team:" : "player:") + winner.toLowerCase();
+    const entry = counts.get(key) ?? { winner: label, points: 0 };
     entry.points++;
     counts.set(key, entry);
   }
@@ -249,9 +308,9 @@ function standings(results) {
 
 function renderResults() {
   const { results } = data.party;
-  el("results").replaceChildren(...results.map(({ artist, prompt, winner, guessed }) => {
+  el("results").replaceChildren(...results.map(({ artist, prompt, winner, guessed, drawingTeam }) => {
     const item = document.createElement("li");
-    item.textContent = `@${artist} drew “${prompt}” · @${winner} +1 (${guessed ? "correct guess" : "unguessed"})`;
+    item.textContent = `@${artist} drew “${prompt}” · ${drawingTeam ? winner : "@" + winner} +1 (${guessed ? "correct guess" : "unguessed"})`;
     return item;
   }));
   el("copy-results").disabled = results.length === 0;
@@ -273,7 +332,7 @@ function renderResults() {
       .filter(party => party.competitions.includes(competition.id))
       .flatMap(party => party.results.slice(competition.baselines[party.id] ?? 0));
     const board = document.createElement("p");
-    board.textContent = standings(results).map(({ winner, points }) => `@${winner} · ${points}`).join("  |  ") || "No points yet";
+    board.textContent = standings(results).map(({ winner, points }) => `${winner} · ${points}`).join("  |  ") || "No points yet";
     const reset = document.createElement("button");
     reset.textContent = "Reset leaderboard";
     reset.addEventListener("click", () => {
@@ -290,19 +349,22 @@ function renderResults() {
 function score(guessed) {
   const { round, results } = data.party;
   if (round?.phase !== "score") return;
-  const winner = guessed ? formatHandle(el("guesser").value) : round.artist;
-  if (!winner) { setStatus("Enter the guesser’s handle."); return; }
-  if (guessed && winner.toLowerCase() === round.artist.toLowerCase()) {
+  const winner = round.team
+    ? (guessed ? el("winning-team").value : round.team)
+    : (guessed ? formatHandle(el("guesser").value) : round.artist);
+  if (!winner || (round.team && !teams().some(team => team.name === winner))) { setStatus(round.team ? "Select the team that guessed correctly." : "Enter the guesser’s handle."); return; }
+  if (!round.team && guessed && winner.toLowerCase() === round.artist.toLowerCase()) {
     setStatus("Enter the handle of the person who guessed the artist’s prompt.");
     return;
   }
-  results.push({ artist: round.artist, category: round.category, prompt: round.prompt, winner, guessed });
+  results.push({ artist: round.artist, category: round.category, prompt: round.prompt, winner, guessed, drawingTeam: round.team });
   data.party.round = null;
   el("guesser").value = "";
+  el("winning-team").value = "";
   save();
   renderRound();
   renderResults();
-  setStatus(`@${winner} earned one useless point.`);
+  setStatus(`${round.team ? winner : "@" + winner} earned one useless point.`);
 }
 
 async function copy(value, message) {
@@ -379,8 +441,9 @@ el("next-crowd-card").addEventListener("click", changeCrowdCard);
 el("setup").addEventListener("submit", event => {
   event.preventDefault();
   if (data.party.round) return;
-  const artist = formatHandle(el("artist").value);
-  if (!artist) { setStatus("Enter the artist’s handle."); return; }
+  const team = teams().find(team => team.name === el("drawing-team").value);
+  const artist = el("artist").value;
+  if (!team?.members.includes(artist)) { setStatus("Select a drawing team and an artist."); return; }
   const category = el("category").value;
   const bank = categoryPrompts(category);
   if (!bank.length) {
@@ -393,7 +456,7 @@ el("setup").addEventListener("submit", event => {
   const cards = discussionCards();
   const crowdIndex = data.party.results.length % cards.length;
   data.party.round = {
-    artist, category, prompt: pool[Math.floor(Math.random() * pool.length)],
+    artist, team: team.name, category, prompt: pool[Math.floor(Math.random() * pool.length)],
     phase: "ready", deadline: null, crowdMode: "discussion", crowdIndex, crowdCard: cards[crowdIndex],
   };
   setStatus("");
@@ -448,8 +511,9 @@ el("party-form").addEventListener("submit", event => {
     data.archive.push(data.party);
   }
   data.party = { ...makeParty(name), id: crypto.randomUUID() };
-  audienceView.value = "results";
-  el("artist").value = "";
+  audienceView.value = "leaderboard";
+  el("team-status").textContent = "";
+  renderTeams();
   el("guesser").value = "";
   setStatus("");
   save();
@@ -464,7 +528,12 @@ el("copy-results").addEventListener("click", () => {
 });
 
 data.party.id ??= crypto.randomUUID();
+if (["post", "guess"].includes(data.party.round?.phase)) {
+  data.party.round.phase = "score";
+  data.party.round.deadline = null;
+}
 save();
+renderTeams();
 renderRound();
 renderResults();
 renderDiscussionList();

@@ -288,3 +288,12 @@ header h1 {
 @media (max-width: 43rem) {
   .player-display main { grid-template-columns: minmax(0, 1fr); }
 }
+
+.player-display .welcome-stage { align-content: start; text-align: left; justify-items: stretch; min-height: 0; }
+.welcome-stage #party { justify-self: start; }
+.welcome-stage #round:empty { display: none; }
+#player-categories { padding-left: 1.2rem; margin: .15rem 0 0; columns: 2 11rem; }
+#welcome-code { margin-bottom: .75rem; border-bottom: 1px dashed #827653; }
+#team-roster form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+#team-roster button { align-self: end; }
+#team-status { align-self: center; }
