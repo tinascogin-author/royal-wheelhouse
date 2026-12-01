@@ -165,12 +165,7 @@ summary { cursor: pointer; font-weight: 800; }
   button:not(:disabled):hover, .button:hover { transform: none; }
 }
 
-#crowd-controls { display: grid; gap: .65rem; }
-#crowd-card { font-size: clamp(1.45rem, 3.5vw, 2.75rem); font-weight: 800; line-height: 1.25; }
-#prompt-library, #discussion-library { margin-block: 1rem; }
-#discussion-list li { overflow-wrap: anywhere; }
-#crowd-preview { background: var(--gold); padding: .65rem; border-radius: .45rem; margin: 0; }
-#crowd-preview:empty { display: none; }
+#prompt-library { margin-block: 1rem; }
 .drawing-key {
   grid-column: 1 / -1;
   padding: .8rem 1.15rem;
@@ -210,8 +205,6 @@ header h1 {
 .player-display #party { color: var(--ink); }
 .player-display #clock { color: #ffdb80; text-shadow: .035em .045em #0f372f; }
 .player-display .stage::before, .player-display .stage::after { background: #ffd87b; opacity: .7; }
-#discussion-library { border-top: 1px dashed #827653; padding-top: .8rem; }
-#discussion-library summary { color: var(--teal); }
 .drawing-key .symbol {
   display: inline-grid;
   place-items: center;
@@ -271,9 +264,6 @@ header h1 {
 #audience-panel h2 { font-size: clamp(1.2rem, 2.8vw, 2rem); }
 #audience-panel ol { overflow: auto; max-height: clamp(6rem, 24vh, 13rem); margin: 0; padding-left: 1.4rem; }
 #audience-panel li + li { margin-top: .35rem; }
-#crowd-panel { display: grid; align-content: center; min-height: 100%; }
-#crowd-card { margin: 0; }
-.audience-picker { margin-bottom: .85rem; }
 .doodler-code { background: var(--paper); color: var(--ink); text-align: left; margin-top: .9rem; padding: .8rem; border: 1px dashed var(--teal); border-radius: .5rem; }
 .doodler-code h2 { font-size: 1.15rem; }
 .doodler-code p { margin-bottom: .45rem; }

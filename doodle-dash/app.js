@@ -1,17 +1,7 @@
-import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=3d-die-framing";
+import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=five-themes";
 
-import { fairDie, rollDuration, rolling } from "./die.js?v=3d-die-framing";
+import { fairDie, rollDuration, rolling } from "./die.js?v=five-themes";
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
-
-const banks = {
-  "Book Titles": ["The Secret Garden", "A Wrinkle in Time", "Charlotte’s Web", "Treasure Island", "The Little Prince", "Anne of Green Gables"],
-  "Artwork Titles": ["Mona Lisa", "The Starry Night", "The Scream", "Girl with a Pearl Earring", "American Gothic", "The Great Wave off Kanagawa"],
-  "Writing & Storytelling": ["Plot twist", "Cliffhanger", "Writer’s block", "Flashback", "Unreliable narrator", "Happy ending"],
-  "Genres, Tropes & Themes": ["Time travel", "Found family", "Haunted house", "Enemies to lovers", "Space opera", "Locked-room mystery"],
-  "Art & Illustration": ["Self-portrait", "Watercolor", "Comic strip", "Stick figure", "Color wheel", "Still life"],
-  Marketing: ["Book launch", "Book trailer", "Newsletter", "Street team", "Cover reveal", "Book signing"],
-  "Editing & Reviewing": ["Red pen", "Beta reader", "Five-star review", "Typo", "Track changes", "Proofreading"],
-};
 
 const el = id => document.getElementById(id);
 const storageKey = "doodle-dash-v1";
@@ -21,36 +11,10 @@ const makeParty = name => ({ name, competitions: [], results: [], round: null })
 const data = JSON.parse(localStorage.getItem(storageKey)) ?? {
   party: makeParty("Doodle Dash Party"), archive: [], competitions: [],
 };
-const oldBooksCategory = "Books & Titles";
-const booksCategory = "Book Titles";
-for (const party of [...data.archive, data.party]) {
-  for (const round of [...party.results, party.round].filter(Boolean)) {
-    if (round.category === oldBooksCategory) round.category = booksCategory;
-  }
-}
-if (data.customPrompts?.[oldBooksCategory]) {
-  const existing = new Map();
-  for (const prompt of [...banks[booksCategory], ...(data.customPrompts[booksCategory] ?? []), ...data.customPrompts[oldBooksCategory]]) {
-    const key = prompt.toLowerCase();
-    if (!existing.has(key)) existing.set(key, prompt);
-  }
-  data.customPrompts[booksCategory] = [...existing.values()].slice(banks[booksCategory].length);
-  delete data.customPrompts[oldBooksCategory];
-}
-
-const save = () => {
-  data.themedBoardCategories = boardCategories();
-  localStorage.setItem(storageKey, JSON.stringify(data));
-};
+const save = () => localStorage.setItem(storageKey, JSON.stringify(data));
 const formatHandle = value => value.trim().replace(/^@+/, "").trim();
 const setStatus = message => { el("status").textContent = message; };
 
-const audienceView = el("audience-view");
-audienceView.value = ["discussion", "code"].includes(data.party.audienceView) ? data.party.audienceView : "results";
-audienceView.addEventListener("change", () => {
-  data.party.audienceView = audienceView.value;
-  save();
-});
 el("open-cheat-sheet").addEventListener("click", () => el("cheat-sheet").showModal());
 
 const teams = () => data.party.teams ?? [];
@@ -179,15 +143,10 @@ el("undo-roll").addEventListener("click", () => {
   refreshBoard();
 });
 
-const categoryNames = () => [...new Set([...themedCategories, ...Object.keys(banks), ...(data.specialCategories ?? [])])];
-const isThemed = category => Object.hasOwn(themedBanks, category);
-const boardCategories = () => [...new Set([...themedCategories, ...(data.specialCategories ?? [])])]
-  .filter(category => categoryPrompts(category).length);
+const boardCategories = () => themedCategories.filter(category => categoryPrompts(category).length);
 const categoryPrompts = category => {
-  const starters = Object.hasOwn(banks, category) ? banks[category] : [];
-  const custom = Object.hasOwn(data.customPrompts ?? {}, category) ? data.customPrompts[category] : [];
   const saved = Object.hasOwn(data.promptBanks ?? {}, category) ? data.promptBanks[category] : null;
-  const prompts = saved ?? [...(isThemed(category) ? themedBanks[category] : starters), ...custom];
+  const prompts = saved ?? themedBanks[category] ?? [];
   return prompts.map(prompt => typeof prompt === "string" ? { answer: prompt, type: "" } : prompt);
 };
 
@@ -196,7 +155,7 @@ function saveCategoryPrompts(category, prompts) {
   save();
 }
 
-for (const category of categoryNames()) {
+for (const category of themedCategories) {
   el("category").add(new Option(category));
   el("prompt-category").add(new Option(category));
 }
@@ -205,26 +164,6 @@ el("manage-prompts").addEventListener("click", () => {
   el("prompt-library").open = true;
   el("prompt-category").value = el("category").value;
   renderPromptList();
-});
-
-el("add-category").addEventListener("submit", event => {
-  event.preventDefault();
-  const input = el("category-name");
-  const name = input.value.trim();
-  if (!name || [oldBooksCategory, ...categoryNames()].some(category => category.toLowerCase() === name.toLowerCase())) {
-    el("prompt-status").textContent = "Enter a new category name.";
-    return;
-  }
-  (data.specialCategories ??= []).push(name);
-  saveCategoryPrompts(name, []);
-  el("category").add(new Option(name));
-  el("prompt-category").add(new Option(name));
-  el("prompt-category").value = name;
-  input.value = "";
-  renderPromptList();
-  refreshBoard();
-  el("prompt-status").textContent = `Created ${name}. Add prompts to make it playable.`;
-  el("prompt-input").focus();
 });
 
 const promptKey = prompt => prompt.trim().replace(/\s+/g, " ").toLowerCase();
@@ -256,8 +195,6 @@ function renderPromptList() {
   el("duplicate-matches").hidden = true;
   const category = el("prompt-category").value;
   const prompts = categoryPrompts(category);
-  const typed = isThemed(category);
-  el("typed-prompt-help").hidden = !typed;
   const items = prompts.map(({ answer, type }, index) => {
     const item = document.createElement("li");
     const form = document.createElement("form");
@@ -271,7 +208,7 @@ function renderPromptList() {
     typeSelect.add(new Option("Select answer type", ""));
     for (const label of answerTypes) typeSelect.add(new Option(label));
     typeSelect.value = type;
-    typeSelect.required = typed;
+    typeSelect.required = true;
     const update = document.createElement("button");
     update.type = "submit";
     update.textContent = "Save changes";
@@ -282,7 +219,7 @@ function renderPromptList() {
     form.addEventListener("submit", event => {
       event.preventDefault();
       const replacement = input.value.trim();
-      if (typed && !answerTypes.includes(typeSelect.value)) {
+      if (!answerTypes.includes(typeSelect.value)) {
         el("prompt-status").textContent = "Select an answer type.";
         return;
       }
@@ -292,7 +229,7 @@ function renderPromptList() {
         el("prompt-status").textContent = "Enter a non-empty prompt that isn’t already in this category.";
         return;
       }
-      saveCategoryPrompts(category, prompts.with(index, { answer: replacement, type: typed ? typeSelect.value : type }));
+      saveCategoryPrompts(category, prompts.with(index, { answer: replacement, type: typeSelect.value }));
       renderPromptList();
       el("prompt-status").textContent = "Prompt updated.";
     });
@@ -302,9 +239,7 @@ function renderPromptList() {
       renderPromptList();
       el("prompt-status").textContent = "Prompt removed.";
     });
-    form.append(input);
-    if (typed) form.append(typeSelect);
-    form.append(update, remove);
+    form.append(input, typeSelect, update, remove);
     item.append(form);
     return item;
   });
@@ -324,8 +259,8 @@ el("add-prompts").addEventListener("submit", event => {
   const additions = [];
   for (const line of input.value.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const [answer, type = "", ...extra] = (isThemed(category) ? line.split("|") : [line]).map(part => part.trim());
-    if (!answer || (isThemed(category) && (extra.length || !answerTypes.includes(type)))) {
+    const [answer, type = "", ...extra] = line.split("|").map(part => part.trim());
+    if (!answer || extra.length || !answerTypes.includes(type)) {
       el("prompt-status").textContent = "Enter one Answer | Type per line using one of the four listed types.";
       return;
     }
@@ -369,9 +304,6 @@ function renderRound() {
   el("score").hidden = phase !== "score";
   el("legacy-score").hidden = Boolean(round?.team);
   el("no-guess").textContent = round?.team ? "Miss · pass turn" : "No correct guess · award artist";
-  el("crowd-controls").hidden = !["draw-ready", "draw"].includes(phase);
-  el("crowd-mode").value = round?.crowdMode ?? "off";
-  renderCrowdCard(round);
   refreshBoard();
   updateClock();
 }
@@ -495,68 +427,6 @@ async function copy(value, message) {
   }
 }
 
-const crowdCards = {
-  discussion: [
-    "Which fictional world would you visit for a weekend?",
-    "What book would you hand to someone who says they don’t like reading?",
-    "Which everyday object would make the worst magical artifact?",
-    "What’s a trope you’ll never get tired of?",
-  ],
-  joke: [
-    "Why did the pencil quit? It felt pointless.",
-    "Why was the book cold? It left its jacket at home.",
-    "Why did the illustrator bring a ladder? They wanted to draw on a higher level.",
-    "Why do writers carry notebooks? Because ideas don’t come with a save button.",
-  ],
-};
-
-const discussionCards = () => [...crowdCards.discussion, ...(data.discussionStarters ?? [])];
-
-function renderDiscussionList() {
-  el("discussion-list").replaceChildren(...discussionCards().map(card => {
-    const item = document.createElement("li");
-    item.textContent = card;
-    return item;
-  }));
-}
-
-function renderCrowdCard(round) {
-  el("crowd-preview").textContent = round?.crowdCard ?? "";
-  el("next-crowd-card").disabled = !round?.crowdCard;
-}
-
-el("add-discussion").addEventListener("submit", event => {
-  event.preventDefault();
-  const input = el("discussion-input");
-  const card = input.value.trim();
-  if (!card) return;
-  if (discussionCards().some(existing => existing.toLowerCase() === card.toLowerCase())) {
-    el("discussion-status").textContent = "That discussion starter is already on the list.";
-    return;
-  }
-  (data.discussionStarters ??= []).push(card);
-  save();
-  renderDiscussionList();
-  input.value = "";
-  input.focus();
-  el("discussion-status").textContent = "Discussion starter added.";
-});
-
-function changeCrowdCard() {
-  const round = data.party.round;
-  if (!round || !["draw-ready", "draw"].includes(round.phase)) return;
-  const mode = el("crowd-mode").value;
-  const cards = mode === "discussion" ? discussionCards() : crowdCards[mode];
-  const index = ((round.crowdIndex ?? (data.party.results.length - 1)) + 1) % (cards?.length ?? 1);
-  round.crowdMode = mode;
-  round.crowdIndex = cards ? index : -1;
-  round.crowdCard = cards?.[index] ?? "";
-  renderCrowdCard(round);
-  save();
-}
-el("crowd-mode").addEventListener("change", changeCrowdCard);
-el("next-crowd-card").addEventListener("click", changeCrowdCard);
-
 el("setup").addEventListener("submit", event => {
   event.preventDefault();
   if (data.party.round || rolling(data.party.roll)) return;
@@ -580,11 +450,9 @@ el("setup").addEventListener("submit", event => {
   const available = bank.filter(({ answer }) => !used.has(answer));
   const pool = available.length ? available : bank;
   const entry = pool[Math.floor(Math.random() * pool.length)];
-  const cards = discussionCards();
-  const crowdIndex = data.party.results.length % cards.length;
   data.party.round = {
     team: team.name, category, prompt: entry.answer, answerType: entry.type,
-    phase: "ready", deadline: null, crowdMode: "discussion", crowdIndex, crowdCard: cards[crowdIndex],
+    phase: "ready", deadline: null,
   };
   setStatus("");
   save();
@@ -638,7 +506,6 @@ el("party-form").addEventListener("submit", event => {
     data.archive.push(data.party);
   }
   data.party = { ...makeParty(name), id: crypto.randomUUID() };
-  audienceView.value = "results";
   el("team-status").textContent = "";
   renderTeams();
   el("guesser").value = "";
@@ -655,6 +522,9 @@ el("copy-results").addEventListener("click", () => {
 });
 
 data.party.id ??= crypto.randomUUID();
+if (data.party.board?.some(category => category && !themedCategories.includes(category))) {
+  data.party.board = createBoard(boardCategories());
+}
 if (data.party.roll && !data.party.roll.pending && !data.party.round) {
   const team = teams().find(team => team.name === data.party.roll.team);
   if (team) team.position = data.party.roll.from;
@@ -668,6 +538,5 @@ save();
 renderTeams();
 renderRound();
 renderResults();
-renderDiscussionList();
 renderPromptList();
 setInterval(updateClock, 200);

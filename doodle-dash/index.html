@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=3d-die-framing">
-<script type="module" src="app.js?v=3d-die-framing"></script>
+<link rel="stylesheet" href="style.css?v=five-themes">
+<script type="module" src="app.js?v=five-themes"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=3d-die-framing" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=five-themes" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -66,13 +66,6 @@
 </div>
 </section>
 <section aria-label="Host controls">
-<label class="audience-picker">Show on player display
-<select id="audience-view">
-<option value="results">Party results</option>
-<option value="discussion">Discussion</option>
-<option value="code">The Doodler’s Code</option>
-</select>
-</label>
 <form id="setup">
 <h2>Set up a round</h2>
 <p id="current-turn" role="status"></p>
@@ -94,26 +87,6 @@
 <button type="submit">Correct guess · move team</button>
 <button type="button" id="no-guess">Miss · pass turn</button>
 </form>
-<div id="crowd-controls" hidden>
-<label>During drawing
-<select id="crowd-mode">
-<option value="off">Timer only</option>
-<option value="discussion">Discussion starter</option>
-<option value="joke">Dad joke</option>
-</select>
-</label>
-<p id="crowd-preview" aria-live="polite"></p>
-<button type="button" id="next-crowd-card">Next</button>
-</div>
-<details id="discussion-library">
-<summary>Manage discussion starters</summary>
-<ol id="discussion-list"></ol>
-<form id="add-discussion">
-<label>Add a discussion starter <input id="discussion-input" required maxlength="220"></label>
-<button type="submit">Add to list</button>
-<p id="discussion-status" role="status"></p>
-</form>
-</details>
 <p id="status" role="status"></p>
 </section>
 <section class="party-results" id="team-roster">
@@ -138,16 +111,12 @@
 <button id="copy-results">Copy Discord results</button>
 <details id="prompt-library">
 <summary>Category prompts</summary>
-<form id="add-category">
-<label>New category name <input id="category-name" required maxlength="80" placeholder="Christmas Book Titles"></label>
-<button type="submit">Create category</button>
-</form>
 <form id="add-prompts">
 <label>Category <select id="prompt-category"></select></label>
 <label>New prompts, one per line
 <textarea id="prompt-input" rows="4" required aria-describedby="typed-prompt-help"></textarea>
 </label>
-<p id="typed-prompt-help" hidden>Use Answer | Type. Types are Book Title, Author, Artist, and Artwork.</p>
+<p id="typed-prompt-help">Use Answer | Type. Types are Book Title, Author, Artist, and Artwork.</p>
 <button type="submit">Add prompts</button>
 
 </form>

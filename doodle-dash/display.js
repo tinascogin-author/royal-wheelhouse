@@ -1,19 +1,11 @@
 import { themedCategories, themeDescriptions } from "./themed-prompts.js";
-import { createBoard, renderBoard } from "./board.js?v=3d-die-framing";
+import { createBoard, renderBoard } from "./board.js?v=five-themes";
 
-import { rolling } from "./die.js?v=3d-die-framing";
+import { rolling } from "./die.js?v=five-themes";
 
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");
 const roundLabel = document.getElementById("round");
-const crowdPanel = document.getElementById("crowd-panel");
-const crowdTitle = document.getElementById("crowd-title");
-const crowdCard = document.getElementById("crowd-card");
-const resultsPanel = document.getElementById("results-panel");
-const codePanel = document.getElementById("code-panel");
-const welcomeCode = document.getElementById("welcome-code");
-welcomeCode.replaceChildren(...[...codePanel.children].map(node => node.cloneNode(true)));
-
 function resultItem(text) {
   const item = document.createElement("li");
   item.textContent = text;
@@ -44,17 +36,10 @@ function readParty() {
   const data = JSON.parse(localStorage.getItem(storageKey));
   const party = data?.party;
   const round = party?.round;
-  const view = party?.audienceView ?? "results";
-  resultsPanel.hidden = view === "discussion" || view === "code";
-  crowdPanel.hidden = view !== "discussion";
-  codePanel.hidden = view !== "code";
-  welcomeCode.hidden = view === "code";
   partyName.textContent = party?.name ?? "";
   roundLabel.textContent = round ? [round.category, round.answerType].filter(Boolean).join(" · ") : "";
   renderResults(party?.results ?? []);
-  crowdTitle.textContent = round?.crowdMode === "joke" ? "Dad joke" : "Discussion";
-  crowdCard.textContent = round?.crowdCard || "Waiting for a discussion starter.";
-  const categories = data?.themedBoardCategories ?? themedCategories;
+  const categories = themedCategories;
   document.getElementById("player-categories").replaceChildren(...categories.map(category => {
     const item = resultItem("");
     const title = document.createElement("strong");
@@ -67,7 +52,8 @@ function readParty() {
     }
     return item;
   }));
-  showBoard(party?.board ?? createBoard(categories), party);
+  const board = party?.board;
+  showBoard(board && board.every(category => !category || categories.includes(category)) ? board : createBoard(categories), party);
 }
 
 window.addEventListener("storage", event => {
