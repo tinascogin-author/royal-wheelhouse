@@ -297,3 +297,25 @@ header h1 {
 #team-roster form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 #team-roster button { align-self: end; }
 #team-status { align-self: center; }
+.dash-board { grid-column: 1 / -1; margin-bottom: .25rem; }
+.board-squares { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.board-squares li, .board-legend li { border: 1px solid var(--ink); border-radius: .4rem; overflow-wrap: anywhere; }
+.board-squares li { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-height: 3.2rem; padding: .35rem; }
+.board-squares li > span { font-size: .8rem; line-height: 1.25; }
+.board-legend { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; margin: .65rem 0; padding: 0; }
+.board-legend li { padding: .15rem .45rem; font-size: .82rem; }
+.square-0 { background: #ffdc79; }
+.square-1 { background: #b5e1d2; }
+.square-2 { background: #fac09b; }
+.square-3 { background: #dbe79a; }
+.square-4 { background: #dfc6ed; }
+.square-5 { background: #bbe0ef; }
+.square-6 { background: #f8c1c6; }
+.special-square { background: var(--teal); color: white; }
+.team-piece { background: var(--ink); color: white; padding: .15rem .3rem; border-radius: .25rem; }
+#roll-status { margin: .55rem 0 0; font-weight: 750; }
+#roll-status:empty { display: none; }
+#turn-roll:empty { display: none; }
+@media (max-width: 38rem) {
+  .board-squares { overflow-x: auto; grid-template-columns: repeat(6, minmax(5rem, 1fr)); }
+}

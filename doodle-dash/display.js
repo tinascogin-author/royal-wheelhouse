@@ -1,3 +1,5 @@
+import { createBoard, renderBoard } from "./board.js";
+
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");
 const roundLabel = document.getElementById("round");
@@ -51,10 +53,12 @@ function readParty() {
   renderResults(party?.results ?? []);
   crowdTitle.textContent = round?.crowdMode === "joke" ? "Dad joke" : "Discussion";
   crowdCard.textContent = round?.crowdCard || "Waiting for a discussion starter.";
-  document.getElementById("player-categories").replaceChildren(...(data?.playerCategories ?? [
+  const categories = data?.playerCategories ?? [
     "Book Titles", "Artwork Titles", "Writing & Storytelling", "Genres, Tropes & Themes",
     "Art & Illustration", "Marketing", "Editing & Reviewing",
-  ]).map(resultItem));
+  ];
+  document.getElementById("player-categories").replaceChildren(...categories.map(resultItem));
+  renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll);
 }
 
 window.addEventListener("storage", event => {

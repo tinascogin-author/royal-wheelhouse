@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=team-play">
-<script type="module" src="app.js?v=team-play"></script>
+<link rel="stylesheet" href="style.css?v=board">
+<script type="module" src="app.js?v=board"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=team-play" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=board" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -40,6 +40,12 @@
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5m-8 0h8v8"/></svg><span>Look at this part</span></li>
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h8v8H2zm12 0h8v8h-8z"/></svg><span>One box per word</span></li></ul><form method="dialog"><button>Close</button></form></dialog>
 <main>
+<section class="dash-board" aria-labelledby="board-heading">
+<h2 id="board-heading">Doodle Dash Board</h2>
+<ol id="board-squares" class="board-squares"></ol>
+<ul id="board-legend" class="board-legend" aria-label="Square colors"></ul>
+<p id="roll-status" role="status"></p>
+</section>
 <section class="stage" aria-label="Current round">
 <p id="party"></p>
 <h2 id="round">Ready to doodle?</h2>
@@ -66,6 +72,9 @@
 <form id="setup">
 <h2>Set up a round</h2>
 <label>Drawing team <select id="drawing-team" required></select></label>
+<button id="roll-die" type="button">Roll die</button>
+<button id="undo-roll" type="button" hidden>Undo roll</button>
+<p id="turn-roll" role="status"></p>
 <label>Artist <select id="artist" required></select></label>
 <a href="#team-roster">Manage teams</a>
 <label>Category <select id="category"></select></label>

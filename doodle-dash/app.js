@@ -1,3 +1,5 @@
+import { createBoard, lastSquare, renderBoard } from "./board.js";
+
 const banks = {
   "Book Titles": ["The Secret Garden", "A Wrinkle in Time", "Charlotte’s Web", "Treasure Island", "The Little Prince", "Anne of Green Gables"],
   "Artwork Titles": ["Mona Lisa", "The Starry Night", "The Scream", "Girl with a Pearl Earring", "American Gothic", "The Great Wave off Kanagawa"],
@@ -75,7 +77,7 @@ function renderTeams() {
   }));
 }
 
-el("drawing-team").addEventListener("change", renderArtists);
+el("drawing-team").addEventListener("change", () => { renderArtists(); refreshBoard(); });
 el("add-team").addEventListener("submit", event => {
   event.preventDefault();
   const name = el("team-name").value.trim();
@@ -99,7 +101,44 @@ el("add-team").addEventListener("submit", event => {
     el("drawing-team").value = name;
     renderArtists();
   }
+  refreshBoard();
   status.textContent = name + " added.";
+});
+
+const thinkSeconds = 30;
+function refreshBoard() {
+  const { board, roll, round } = data.party;
+  renderBoard(board ?? createBoard(categoryNames().filter(category => categoryPrompts(category).length)), teams(), roll);
+  el("roll-die").disabled = !el("drawing-team").value || Boolean(roll || round);
+  el("undo-roll").hidden = !roll || Boolean(round);
+  el("turn-roll").textContent = el("roll-status").textContent;
+}
+
+el("roll-die").addEventListener("click", () => {
+  const party = data.party;
+  const team = teams().find(entry => entry.name === el("drawing-team").value);
+  if (!team || party.roll || party.round) return;
+  party.board ??= createBoard(categoryNames().filter(category => categoryPrompts(category).length));
+  const from = team.position ?? 0;
+  if (from >= lastSquare) {
+    setStatus(team.name + " is already at Finish.");
+    return;
+  }
+  const die = 1 + Math.floor(Math.random() * 6);
+  team.position = Math.min(lastSquare, from + die);
+  party.roll = { team: team.name, die, from, position: team.position };
+  save();
+  refreshBoard();
+});
+
+el("undo-roll").addEventListener("click", () => {
+  const { roll, round } = data.party;
+  if (!roll || round) return;
+  const team = teams().find(team => team.name === roll.team);
+  team.position = roll.from;
+  delete data.party.roll;
+  save();
+  refreshBoard();
 });
 
 const categoryNames = () => [...new Set([...Object.keys(banks), ...(data.specialCategories ?? [])])];
@@ -141,6 +180,7 @@ el("add-category").addEventListener("submit", event => {
   el("prompt-category").value = name;
   input.value = "";
   renderPromptList();
+  refreshBoard();
   el("prompt-status").textContent = `Created ${name}. Add prompts to make it playable.`;
   el("prompt-input").focus();
 });
@@ -272,12 +312,13 @@ function renderRound() {
   el("crowd-controls").hidden = !["draw-ready", "draw"].includes(phase);
   el("crowd-mode").value = round?.crowdMode ?? "off";
   renderCrowdCard(round);
+  refreshBoard();
   updateClock();
 }
 
 function moveTo(phase, started = Date.now()) {
   data.party.round.phase = phase;
-  data.party.round.deadline = timed.has(phase) ? started + 60_000 : null;
+  data.party.round.deadline = timed.has(phase) ? started + (phase === "think" ? thinkSeconds : 60) * 1000 : null;
   save();
   renderRound();
 }
@@ -289,7 +330,7 @@ function updateClock() {
     moveTo(phases[phases.indexOf(round.phase) + 1], round.deadline);
     return;
   }
-  const seconds = remaining ?? (round?.phase === "score" ? 0 : 60);
+  const seconds = remaining ?? (round?.phase === "score" ? 0 : ["ready", "think"].includes(round?.phase) ? thinkSeconds : 60);
   const display = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   if (el("clock").textContent !== display) el("clock").textContent = display;
 }
@@ -359,6 +400,7 @@ function score(guessed) {
   }
   results.push({ artist: round.artist, category: round.category, prompt: round.prompt, winner, guessed, drawingTeam: round.team });
   data.party.round = null;
+  delete data.party.roll;
   el("guesser").value = "";
   el("winning-team").value = "";
   save();
@@ -442,9 +484,18 @@ el("setup").addEventListener("submit", event => {
   event.preventDefault();
   if (data.party.round) return;
   const team = teams().find(team => team.name === el("drawing-team").value);
+  if (team?.name !== data.party.roll?.team || !data.party.roll) {
+    setStatus("Roll the die for the drawing team first.");
+    return;
+  }
   const artist = el("artist").value;
   if (!team?.members.includes(artist)) { setStatus("Select a drawing team and an artist."); return; }
   const category = el("category").value;
+  const landedCategory = data.party.board[data.party.roll.position];
+  if (landedCategory && category !== landedCategory && categoryPrompts(landedCategory).length) {
+    setStatus("Select " + landedCategory + " for this square.");
+    return;
+  }
   const bank = categoryPrompts(category);
   if (!bank.length) {
     setStatus("Add prompts to this category before spinning.");
