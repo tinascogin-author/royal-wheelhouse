@@ -370,11 +370,11 @@ header h1 {
 }
 .board-inscription {
   position: absolute;
-  left: 50%; top: 46%;
-  transform: translate(-50%, -50%) rotate(-4deg);
+  left: 49%; top: 45.5%;
+  transform: translate(-50%, -50%) rotate(-2deg);
   z-index: 1;
   color: #984a2d;
-  font: italic 900 clamp(1.45rem, 3.8vw, 3rem)/1 Georgia, serif;
+  font: italic 900 clamp(1rem, 2.2vw, 1.7rem)/1 Georgia, serif;
   text-shadow: 1px 2px #fff5d8, 2px 3px #d6a448;
   white-space: nowrap;
   pointer-events: none;
