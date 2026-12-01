@@ -1,3 +1,4 @@
+import { themedCategories, themeDescriptions } from "./themed-prompts.js";
 import { createBoard, renderBoard } from "./board.js";
 
 const storageKey = "doodle-dash-v1";
@@ -49,15 +50,23 @@ function readParty() {
   codePanel.hidden = view !== "code";
   welcomeCode.hidden = view === "code";
   partyName.textContent = party?.name ?? "";
-  roundLabel.textContent = round ? `@${round.artist} · ${round.category}` : "";
+  roundLabel.textContent = round ? [round.category, round.answerType].filter(Boolean).join(" · ") : "";
   renderResults(party?.results ?? []);
   crowdTitle.textContent = round?.crowdMode === "joke" ? "Dad joke" : "Discussion";
   crowdCard.textContent = round?.crowdCard || "Waiting for a discussion starter.";
-  const categories = data?.playerCategories ?? [
-    "Book Titles", "Artwork Titles", "Writing & Storytelling", "Genres, Tropes & Themes",
-    "Art & Illustration", "Marketing", "Editing & Reviewing",
-  ];
-  document.getElementById("player-categories").replaceChildren(...categories.map(resultItem));
+  const categories = data?.themedBoardCategories ?? themedCategories;
+  document.getElementById("player-categories").replaceChildren(...categories.map(category => {
+    const item = resultItem("");
+    const title = document.createElement("strong");
+    title.textContent = category;
+    item.append(title);
+    if (Object.hasOwn(themeDescriptions, category)) {
+      const description = document.createElement("span");
+      description.textContent = themeDescriptions[category];
+      item.append(description);
+    }
+    return item;
+  }));
   renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll);
 }
 

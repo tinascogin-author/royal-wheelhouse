@@ -319,3 +319,7 @@ header h1 {
 @media (max-width: 38rem) {
   .board-squares { overflow-x: auto; grid-template-columns: repeat(6, minmax(5rem, 1fr)); }
 }
+
+.welcome-stage #player-categories { columns: auto; display: grid; gap: .5rem; }
+#player-categories span { display: block; font-size: .9rem; }
+.edit-prompt select { flex: 0 1 10rem; min-width: 0; margin: 0; }

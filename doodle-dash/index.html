@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=board">
-<script type="module" src="app.js?v=board"></script>
+<link rel="stylesheet" href="style.css?v=themes">
+<script type="module" src="app.js?v=themes"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=board" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=themes" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -140,8 +140,9 @@
 <form id="add-prompts">
 <label>Category <select id="prompt-category"></select></label>
 <label>New prompts, one per line
-<textarea id="prompt-input" rows="4" required></textarea>
+<textarea id="prompt-input" rows="4" required aria-describedby="typed-prompt-help"></textarea>
 </label>
+<p id="typed-prompt-help" hidden>Use Answer | Type. Types are Book Title, Author, Artist, and Artwork.</p>
 <button type="submit">Add prompts</button>
 
 </form>
