@@ -66,6 +66,9 @@ function shadowTexture() {
 }
 
 function makeStage(surface) {
+  const audience = surface.tagName !== "BUTTON";
+  const size = audience ? 1.6 : 1;
+  const bounceHeight = audience ? .47 : 1;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(480, 264, false);
@@ -79,7 +82,7 @@ function makeStage(surface) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 480 / 264, .1, 30);
   camera.position.set(3.7, 4.1, 6.3);
-  camera.lookAt(.08, 1.08, 0);
+  camera.lookAt(.08, audience ? 1.68 : 1.08, 0);
   scene.add(new THREE.HemisphereLight(0xfff4df, 0x9d7057, 2.15));
   const key = new THREE.DirectionalLight(0xfff6de, 3);
   key.position.set(-3.5, 6, 4);
@@ -90,13 +93,14 @@ function makeStage(surface) {
   const die = new THREE.Mesh(resinGeometry(), new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: .31, clearcoat: .33, clearcoatRoughness: .29,
   }));
+  die.scale.setScalar(size);
   scene.add(die);
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), new THREE.MeshBasicMaterial({
     map: shadowTexture(), transparent: true, depthWrite: false,
   }));
   contact.rotation.x = -Math.PI / 2;
   scene.add(contact);
-  return { renderer, scene, camera, die, contact };
+  return { renderer, scene, camera, die, contact, size, bounceHeight };
 }
 
 const scratch = new THREE.Vector3();
@@ -140,12 +144,13 @@ export function rollPose(progress, value, previous = 1) {
 }
 
 function draw(stage, pose) {
-  const { die, contact, renderer, scene, camera } = stage;
+  const { die, contact, renderer, scene, camera, size, bounceHeight } = stage;
+  const lift = pose.lift * bounceHeight;
   die.quaternion.copy(pose.orientation);
-  die.position.set(pose.x, tableClearance(pose.orientation) + pose.lift, pose.z);
+  die.position.set(pose.x, tableClearance(pose.orientation) * size + lift, pose.z);
   contact.position.set(pose.x + .06, .005, pose.z);
-  contact.scale.setScalar(1 + pose.lift * .30);
-  contact.material.opacity = 1 / (1 + pose.lift * .9);
+  contact.scale.setScalar(size * (1 + lift * .30));
+  contact.material.opacity = 1 / (1 + lift * .9);
   renderer.render(scene, camera);
 }
 
