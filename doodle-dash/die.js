@@ -79,9 +79,9 @@ function makeStage(surface) {
   surface.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 480 / 264, .1, 30);
-  camera.position.set(3.7, 4.1, 6.3);
-  camera.lookAt(.08, 1.68, 0);
+  const camera = new THREE.PerspectiveCamera(36, 480 / 264, .1, 30);
+  camera.position.set(3.1, 9, 4.6);
+  camera.lookAt(.08, 1.4, 0);
   scene.add(new THREE.HemisphereLight(0xfff4df, 0x9d7057, 2.15));
   const key = new THREE.DirectionalLight(0xfff6de, 3);
   key.position.set(-3.5, 6, 4);
