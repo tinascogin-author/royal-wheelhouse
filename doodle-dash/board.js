@@ -1,3 +1,9 @@
+import { renderDie, rolling } from "./die.js";
+
+if (typeof navigator !== "undefined" && navigator.serviceWorker) {
+  navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Doodle Dash offline setup failed.", error));
+}
+
 export const lastSquare = 23;
 export const collectibles = [
   ["duck", "Duck"], ["car", "Retro car"], ["mushroom", "Toadstool"],
@@ -48,11 +54,6 @@ export function pieceImage(piece) {
 
 function colorTile(tile, category, index) {
   tile.style.setProperty("--tile-color", categoryColors[category] ?? `hsl(${index * 137.508 % 360} 42% 73%)`);
-}
-
-export function paintDie(die, value) {
-  die.dataset.face = value ?? "";
-  die.firstElementChild.textContent = value ?? "—";
 }
 
 function positionFrame([x, y], jump = 0) {
@@ -134,13 +135,9 @@ function renderTrack(board, teams, pending, active, winner, move) {
 }
 
 export function renderBoard(board, teams, roll, active, winner, lastDie, move) {
-  const die = document.getElementById("board-die");
-  const value = roll?.die ?? lastDie;
-  paintDie(die, value);
-  const result = value ? "Die rolled " + value : "Die has not been rolled";
-  die.setAttribute("aria-label", die.tagName === "BUTTON" ? "Roll die. " + result : result);
-
-  const pending = roll?.pending ? roll.position : null;
+  renderDie(document.getElementById("board-die"), roll, lastDie);
+  const busy = rolling(roll);
+  const pending = roll?.pending && !busy ? roll.position : null;
   const signature = JSON.stringify([board, teams, pending, active, winner, move?.id]);
   if (signature !== previousBoard) {
     renderTrack(board, teams, pending, active, winner, move);
@@ -149,7 +146,7 @@ export function renderBoard(board, teams, roll, active, winner, lastDie, move) {
   const status = document.getElementById("roll-status");
   status.classList.toggle("board-victory", Boolean(winner));
   const landing = roll && (board[roll.position] || (roll.position === lastSquare ? "Finish · choose a category" : "Choose a category"));
-  status.textContent = winner ? `${winner} wins!` : roll
+  status.textContent = winner ? `${winner} wins!` : busy ? `${roll.team} is rolling…` : roll
     ? `${roll.team} rolled ${roll.die} · aiming for square ${roll.position + 1} · ${landing}`
     : active ? `${active} is up.` : "";
 }

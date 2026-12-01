@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=tabletop-title">
-<script type="module" src="app.js?v=tabletop"></script>
+<link rel="stylesheet" href="style.css?v=3d-die">
+<script type="module" src="app.js?v=3d-die"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=tabletop" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=3d-die" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -41,7 +41,7 @@
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h8v8H2zm12 0h8v8h-8z"/></svg><span>One box per word</span></li></ul><form method="dialog"><button>Close</button></form></dialog>
 <main>
 <section class="dash-board" aria-labelledby="board-heading">
-<div class="board-header"><h2 id="board-heading">Doodle Dash Board</h2><button id="board-die" class="board-die" type="button" aria-label="Roll die" disabled><span>—</span></button></div>
+<div class="board-header"><h2 id="board-heading">Doodle Dash Board</h2><button id="board-die" class="board-die" type="button" aria-label="Roll die" disabled><span class="die-fallback">Roll die</span></button></div>
 <div class="tabletop-window" tabindex="0" role="region" aria-label="Game board track"><div class="tabletop">
 <div class="board-inscription" aria-hidden="true">Doodle Dash</div>
 <svg class="board-rail" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path id="board-rail"/></svg>
@@ -81,7 +81,7 @@
 <p id="turn-roll" role="status"></p>
 <a href="#team-roster">Manage teams</a>
 <label>Category <select id="category"></select></label>
-<button type="submit">Spin for a prompt</button>
+<button type="submit" id="start-challenge" disabled>Spin for a prompt</button>
 </form>
 <a id="manage-prompts" href="#prompt-library">Manage categories and prompts</a>
 <details id="private" hidden>

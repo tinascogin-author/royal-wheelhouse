@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash · Player Display</title>
-<link rel="stylesheet" href="style.css?v=tabletop-title">
-<script type="module" src="display.js?v=tabletop"></script>
+<link rel="stylesheet" href="style.css?v=3d-die">
+<script type="module" src="display.js?v=3d-die"></script>
 </head>
 <body class="player-display">
 <header><h1>Doodle Dash</h1></header>
@@ -30,7 +30,7 @@
 </section>
 <section class="audience-die-card" aria-labelledby="audience-die-title">
 <h2 id="audience-die-title">The roll</h2>
-<div id="board-die" class="board-die" role="img" aria-label="Die has not been rolled"><span aria-hidden="true">—</span></div>
+<div id="board-die" class="board-die" role="img" aria-label="Die has not been rolled"><span class="die-fallback">Roll die</span></div>
 <p id="die-message" role="status">Waiting for a roll</p>
 </section>
 <section id="audience-panel" class="audience-details" aria-label="Party dashboard">

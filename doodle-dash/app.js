@@ -1,5 +1,6 @@
-import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=tabletop";
+import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=3d-die";
 
+import { fairDie, rollDuration, rolling } from "./die.js";
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
 const banks = {
@@ -134,14 +135,18 @@ el("add-team").addEventListener("submit", event => {
 });
 
 const thinkSeconds = 30;
+let revealTimer;
 function refreshBoard() {
   const { board, roll, round } = data.party;
+  clearTimeout(revealTimer);
+  if (rolling(roll)) revealTimer = setTimeout(refreshBoard, roll.revealAt - Date.now() + 16);
+  el("start-challenge").disabled = !roll || rolling(roll);
   renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner, data.party.lastDie, data.party.lastMove);
   const rollDisabled = !activeTeam() || Boolean(roll || round || data.party.boardWinner);
   el("roll-die").disabled = rollDisabled;
   el("board-die").disabled = rollDisabled;
   el("current-turn").textContent = data.party.boardWinner ? data.party.boardWinner + " wins!" : activeTeam() ? activeTeam() + " is up." : "Add at least two teams and draw turn order.";
-  el("undo-roll").hidden = !roll || Boolean(round);
+  el("undo-roll").hidden = !roll || Boolean(round) || rolling(roll);
   el("turn-roll").textContent = el("roll-status").textContent;
 }
 
@@ -155,9 +160,10 @@ function rollDie() {
     setStatus(team.name + " is already at Finish.");
     return;
   }
-  const die = 1 + Math.floor(Math.random() * 6);
+  const die = fairDie();
+  const previousDie = party.lastDie;
   party.lastDie = die;
-  party.roll = { id: crypto.randomUUID(), team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
+  party.roll = { id: crypto.randomUUID(), revealAt: Date.now() + rollDuration, previousDie, team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
   save();
   refreshBoard();
 }
@@ -166,8 +172,8 @@ el("board-die").addEventListener("click", rollDie);
 
 el("undo-roll").addEventListener("click", () => {
   const { roll, round } = data.party;
-  if (!roll || round) return;
-  delete data.party.lastDie;
+  if (!roll || round || rolling(roll)) return;
+  data.party.lastDie = roll.previousDie;
   delete data.party.roll;
   save();
   refreshBoard();
@@ -553,7 +559,7 @@ el("next-crowd-card").addEventListener("click", changeCrowdCard);
 
 el("setup").addEventListener("submit", event => {
   event.preventDefault();
-  if (data.party.round) return;
+  if (data.party.round || rolling(data.party.roll)) return;
   const team = teams().find(team => team.name === activeTeam());
   if (team?.name !== data.party.roll?.team || !data.party.roll) {
     setStatus("Roll the die for the drawing team first.");
