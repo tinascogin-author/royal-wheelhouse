@@ -66,9 +66,8 @@ function shadowTexture() {
 }
 
 function makeStage(surface) {
-  const audience = surface.tagName !== "BUTTON";
-  const size = audience ? 1.6 : 1;
-  const bounceHeight = audience ? .47 : 1;
+  const size = 1.6;
+  const bounceHeight = .47;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(480, 264, false);
@@ -82,7 +81,7 @@ function makeStage(surface) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 480 / 264, .1, 30);
   camera.position.set(3.7, 4.1, 6.3);
-  camera.lookAt(.08, audience ? 1.68 : 1.08, 0);
+  camera.lookAt(.08, 1.68, 0);
   scene.add(new THREE.HemisphereLight(0xfff4df, 0x9d7057, 2.15));
   const key = new THREE.DirectionalLight(0xfff6de, 3);
   key.position.set(-3.5, 6, 4);

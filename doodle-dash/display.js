@@ -1,7 +1,7 @@
 import { themedCategories, themeDescriptions } from "./themed-prompts.js";
-import { createBoard, renderBoard } from "./board.js?v=die-sizing";
+import { createBoard, renderBoard } from "./board.js?v=die-scale";
 
-import { rolling } from "./die.js?v=die-sizing";
+import { rolling } from "./die.js?v=die-scale";
 
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");

@@ -1,4 +1,4 @@
-import { renderDie, rolling } from "./die.js?v=die-sizing";
+import { renderDie, rolling } from "./die.js?v=die-scale";
 
 if (typeof navigator !== "undefined" && navigator.serviceWorker) {
   navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Doodle Dash offline setup failed.", error));

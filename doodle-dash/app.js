@@ -1,6 +1,6 @@
-import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=die-sizing";
+import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=die-scale";
 
-import { fairDie, rollDuration, rolling } from "./die.js?v=die-sizing";
+import { fairDie, rollDuration, rolling } from "./die.js?v=die-scale";
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
 const el = id => document.getElementById(id);
