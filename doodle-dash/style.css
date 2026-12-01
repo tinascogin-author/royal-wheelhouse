@@ -323,3 +323,27 @@ header h1 {
 .welcome-stage #player-categories { columns: auto; display: grid; gap: .5rem; }
 #player-categories span { display: block; font-size: .9rem; }
 .edit-prompt select { flex: 0 1 10rem; min-width: 0; margin: 0; }
+.dash-board {
+  background: radial-gradient(ellipse at top left, #fff9dd, #f4d7a2);
+  border-width: 3px;
+}
+.board-squares { gap: .8rem; padding: .6rem; }
+.board-squares li.track-square {
+  position: relative;
+  min-height: 3.6rem;
+  padding: .38rem .48rem;
+  border: 2px solid var(--ink);
+  border-radius: .65rem;
+  box-shadow: 0 .2rem 0 #543d2a85, inset 0 .18rem #ffffff65;
+}
+.track-square::after { content: ""; position: absolute; background: var(--ink); pointer-events: none; }
+.track-right::after, .track-left::after { width: .82rem; height: 3px; top: 50%; }
+.track-right::after { left: calc(100% + 2px); }
+.track-left::after { right: calc(100% + 2px); }
+.track-down::after { width: 3px; height: .82rem; left: 50%; top: calc(100% + 2px); }
+.track-square.pending-square { outline: 3px dashed #664316; outline-offset: 2px; }
+.team-piece { display: inline-flex; align-items: center; gap: .24rem; border: 1px solid currentColor; color: #194f46; background: #fff8db; max-width: 100%; }
+.team-piece svg { width: 1.7rem; height: 1.55rem; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.piece-1, .piece-4 { color: #804422; }
+.piece-2, .piece-5 { color: #526421; }
+.piece-3 { color: #8b3427; }

@@ -1,5 +1,5 @@
 import { themedCategories, themeDescriptions } from "./themed-prompts.js";
-import { createBoard, renderBoard } from "./board.js";
+import { createBoard, renderBoard } from "./board.js?v=turns";
 
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");
@@ -22,7 +22,7 @@ function resultItem(text) {
 function renderResults(results) {
   const counts = new Map();
   for (const { winner, drawingTeam } of results) {
-    if (!drawingTeam) continue;
+    if (!drawingTeam || !winner) continue;
     const key = winner.toLowerCase();
     const score = counts.get(key) ?? { winner, points: 0 };
     score.points++;
@@ -34,7 +34,7 @@ function renderResults(results) {
     resultItem(`${winner} · ${points} ${points === 1 ? "point" : "points"}`)));
   document.getElementById("completed-rounds").replaceChildren(...results.slice().reverse().map(
     ({ artist, prompt, winner, guessed, drawingTeam }) =>
-      resultItem(`@${artist} drew “${prompt}” · ${drawingTeam ? winner : "@" + winner} +1 (${guessed ? "correct guess" : "unguessed"})`)));
+      resultItem(`${drawingTeam ?? "@" + artist} drew “${prompt}” · ${winner ? (guessed ? "Solved" : "Point awarded") + " · " + winner : "Missed"}`)));
   document.getElementById("leaderboard-empty").hidden = leaders.length > 0;
   document.getElementById("results-empty").hidden = results.length > 0;
 }
@@ -67,7 +67,7 @@ function readParty() {
     }
     return item;
   }));
-  renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll);
+  renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll, party?.order?.[party.turnIndex ?? 0], party?.boardWinner);
 }
 
 window.addEventListener("storage", event => {

@@ -1,4 +1,4 @@
-import { createBoard, lastSquare, renderBoard } from "./board.js";
+import { createBoard, lastSquare, renderBoard } from "./board.js?v=turns";
 
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
@@ -55,22 +55,17 @@ el("open-cheat-sheet").addEventListener("click", () => el("cheat-sheet").showMod
 const teams = () => data.party.teams ?? [];
 const nameKey = name => name.trim().replace(/\s+/g, " ").toLowerCase();
 
-function renderArtists() {
-  const artist = el("artist");
-  const previous = artist.value;
-  const members = teams().find(team => team.name === el("drawing-team").value)?.members ?? [];
-  artist.replaceChildren(...members.map(member => new Option(member)));
-  if (members.includes(previous)) artist.value = previous;
-}
+const activeTeam = () => data.party.order?.[data.party.turnIndex ?? 0];
 
 function renderTeams() {
-  for (const id of ["drawing-team", "winning-team"]) {
-    const select = el(id);
-    const previous = select.value;
-    select.replaceChildren(new Option("Select a team", ""), ...teams().map(team => new Option(team.name)));
-    if (teams().some(team => team.name === previous)) select.value = previous;
-  }
-  renderArtists();
+  el("add-team").hidden = Boolean(data.party.order);
+  el("draw-order").hidden = Boolean(data.party.order);
+  el("draw-order").disabled = teams().length < 2 || Boolean(data.party.round || data.party.roll);
+  el("turn-order").replaceChildren(...(data.party.order ?? []).map(name => {
+    const item = document.createElement("li");
+    item.textContent = name + (name === activeTeam() && !data.party.boardWinner ? " · up now" : "");
+    return item;
+  }));
   el("teams-empty").hidden = teams().length > 0;
   el("teams").replaceChildren(...teams().map(({name, members}) => {
     const row = document.createElement("li");
@@ -79,9 +74,22 @@ function renderTeams() {
   }));
 }
 
-el("drawing-team").addEventListener("change", () => { renderArtists(); refreshBoard(); });
+el("draw-order").addEventListener("click", () => {
+  if (data.party.order || teams().length < 2 || data.party.roll || data.party.round) return;
+  const order = teams().map(team => team.name);
+  for (let index = order.length - 1; index > 0; index--) {
+    const pick = Math.floor(Math.random() * (index + 1));
+    [order[index], order[pick]] = [order[pick], order[index]];
+  }
+  data.party.order = order;
+  data.party.turnIndex = 0;
+  save();
+  renderTeams();
+  refreshBoard();
+});
 el("add-team").addEventListener("submit", event => {
   event.preventDefault();
+  if (data.party.order) return;
   const name = el("team-name").value.trim();
   const members = [1, 2, 3].map(number => formatHandle(el("team-member-" + number).value)).filter(Boolean);
   const keys = members.map(nameKey);
@@ -99,10 +107,6 @@ el("add-team").addEventListener("submit", event => {
   save();
   renderTeams();
   event.currentTarget.reset();
-  if (!el("drawing-team").value) {
-    el("drawing-team").value = name;
-    renderArtists();
-  }
   refreshBoard();
   status.textContent = name + " added.";
 });
@@ -110,16 +114,17 @@ el("add-team").addEventListener("submit", event => {
 const thinkSeconds = 30;
 function refreshBoard() {
   const { board, roll, round } = data.party;
-  renderBoard(board ?? createBoard(boardCategories()), teams(), roll);
-  el("roll-die").disabled = !el("drawing-team").value || Boolean(roll || round);
+  renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner);
+  el("roll-die").disabled = !activeTeam() || Boolean(roll || round || data.party.boardWinner);
+  el("current-turn").textContent = data.party.boardWinner ? data.party.boardWinner + " wins!" : activeTeam() ? activeTeam() + " is up." : "Add at least two teams and draw turn order.";
   el("undo-roll").hidden = !roll || Boolean(round);
   el("turn-roll").textContent = el("roll-status").textContent;
 }
 
 el("roll-die").addEventListener("click", () => {
   const party = data.party;
-  const team = teams().find(entry => entry.name === el("drawing-team").value);
-  if (!team || party.roll || party.round) return;
+  const team = teams().find(entry => entry.name === activeTeam());
+  if (!team || party.roll || party.round || party.boardWinner) return;
   party.board ??= createBoard(boardCategories());
   const from = team.position ?? 0;
   if (from >= lastSquare) {
@@ -127,8 +132,7 @@ el("roll-die").addEventListener("click", () => {
     return;
   }
   const die = 1 + Math.floor(Math.random() * 6);
-  team.position = Math.min(lastSquare, from + die);
-  party.roll = { team: team.name, die, from, position: team.position };
+  party.roll = { team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
   save();
   refreshBoard();
 });
@@ -136,8 +140,6 @@ el("roll-die").addEventListener("click", () => {
 el("undo-roll").addEventListener("click", () => {
   const { roll, round } = data.party;
   if (!roll || round) return;
-  const team = teams().find(team => team.name === roll.team);
-  team.position = roll.from;
   delete data.party.roll;
   save();
   refreshBoard();
@@ -312,13 +314,13 @@ function renderRound() {
   const { round, name } = data.party;
   const phase = round?.phase;
   el("party").textContent = name;
-  el("round").textContent = round ? `@${round.artist}${round.team ? " · " + round.team : ""} · ${round.category}` : "Ready to doodle?";
+  el("round").textContent = round ? `${round.team ?? "@" + round.artist} · ${round.category}` : "Ready to doodle?";
   el("phase").textContent = ({
     ready: "Send the prompt privately", think: "Think", "draw-ready": "Ready to draw", draw: "Draw and guess", score: "Round complete",
   })[phase] ?? "Set up a round to begin.";
   el("instruction").textContent = ({
     ready: "DM the artist before starting the timer.",
-    draw: "Draw in Discord Whiteboard while everyone guesses. End the round when a team gets it right.",
+    draw: "Draw in Discord Whiteboard while your teammates guess. End the round when they solve it.",
   })[phase] ?? "";
   const advance = el("advance");
   advance.hidden = !round || phase === "score";
@@ -331,9 +333,8 @@ function renderRound() {
   privatePrompt.open = false;
   el("prompt").textContent = phase === "ready" ? [round.prompt, round.answerType].filter(Boolean).join(" · ") : "";
   el("score").hidden = phase !== "score";
-  el("team-score").hidden = !round?.team;
   el("legacy-score").hidden = Boolean(round?.team);
-  el("no-guess").textContent = round?.team ? "No correct guess · award drawing team" : "No correct guess · award artist";
+  el("no-guess").textContent = round?.team ? "Miss · pass turn" : "No correct guess · award artist";
   el("crowd-controls").hidden = !["draw-ready", "draw"].includes(phase);
   el("crowd-mode").value = round?.crowdMode ?? "off";
   renderCrowdCard(round);
@@ -363,6 +364,7 @@ function updateClock() {
 function standings(results) {
   const counts = new Map();
   for (const { winner, drawingTeam } of results) {
+    if (!winner) continue;
     const label = drawingTeam ? winner : "@" + winner;
     const key = (drawingTeam ? "team:" : "player:") + winner.toLowerCase();
     const entry = counts.get(key) ?? { winner: label, points: 0 };
@@ -376,7 +378,7 @@ function renderResults() {
   const { results } = data.party;
   el("results").replaceChildren(...results.map(({ artist, prompt, winner, guessed, drawingTeam }) => {
     const item = document.createElement("li");
-    item.textContent = `@${artist} drew “${prompt}” · ${drawingTeam ? winner : "@" + winner} +1 (${guessed ? "correct guess" : "unguessed"})`;
+    item.textContent = `${drawingTeam ?? "@" + artist} drew “${prompt}” · ${winner ? "Solved · " + winner : "Missed"}`;
     return item;
   }));
   el("copy-results").disabled = results.length === 0;
@@ -413,11 +415,27 @@ function renderResults() {
 }
 
 function score(guessed) {
-  const { round, results } = data.party;
+  const { round, results, roll, order } = data.party;
+  if (round?.phase === "score" && round.team && roll?.pending) {
+    const team = teams().find(team => team.name === round.team);
+    if (guessed) {
+      team.position = roll.position;
+      if (team.position === lastSquare) data.party.boardWinner = team.name;
+    }
+    results.push({ category: round.category, prompt: round.prompt, answerType: round.answerType,
+      drawingTeam: team.name, winner: guessed ? team.name : null, guessed });
+    data.party.round = null;
+    delete data.party.roll;
+    if (!data.party.boardWinner) data.party.turnIndex = (data.party.turnIndex + 1) % order.length;
+    save();
+    renderTeams();
+    renderRound();
+    renderResults();
+    setStatus(guessed ? team.name + " earned the move." : team.name + " stays put.");
+    return;
+  }
   if (round?.phase !== "score") return;
-  const winner = round.team
-    ? (guessed ? el("winning-team").value : round.team)
-    : (guessed ? formatHandle(el("guesser").value) : round.artist);
+  const winner = round.team ?? (guessed ? formatHandle(el("guesser").value) : round.artist);
   if (!winner || (round.team && !teams().some(team => team.name === winner))) { setStatus(round.team ? "Select the team that guessed correctly." : "Enter the guesser’s handle."); return; }
   if (!round.team && guessed && winner.toLowerCase() === round.artist.toLowerCase()) {
     setStatus("Enter the handle of the person who guessed the artist’s prompt.");
@@ -427,7 +445,6 @@ function score(guessed) {
   data.party.round = null;
   delete data.party.roll;
   el("guesser").value = "";
-  el("winning-team").value = "";
   save();
   renderRound();
   renderResults();
@@ -508,13 +525,11 @@ el("next-crowd-card").addEventListener("click", changeCrowdCard);
 el("setup").addEventListener("submit", event => {
   event.preventDefault();
   if (data.party.round) return;
-  const team = teams().find(team => team.name === el("drawing-team").value);
+  const team = teams().find(team => team.name === activeTeam());
   if (team?.name !== data.party.roll?.team || !data.party.roll) {
     setStatus("Roll the die for the drawing team first.");
     return;
   }
-  const artist = el("artist").value;
-  if (!team?.members.includes(artist)) { setStatus("Select a drawing team and an artist."); return; }
   const category = el("category").value;
   const landedCategory = data.party.board[data.party.roll.position];
   if (landedCategory && category !== landedCategory && categoryPrompts(landedCategory).length) {
@@ -533,7 +548,7 @@ el("setup").addEventListener("submit", event => {
   const cards = discussionCards();
   const crowdIndex = data.party.results.length % cards.length;
   data.party.round = {
-    artist, team: team.name, category, prompt: entry.answer, answerType: entry.type,
+    team: team.name, category, prompt: entry.answer, answerType: entry.type,
     phase: "ready", deadline: null, crowdMode: "discussion", crowdIndex, crowdCard: cards[crowdIndex],
   };
   setStatus("");
@@ -600,11 +615,16 @@ el("party-form").addEventListener("submit", event => {
 el("copy-results").addEventListener("click", () => {
   const { name, results } = data.party;
   const scoreboard = standings(results).map(({ winner, points }) => `${winner} — ${points}`);
-  const rounds = results.map(({ artist, category, prompt, winner }) => `${artist} drew “${prompt}” [${category}] · ${winner} +1`);
+  const rounds = results.map(({ artist, drawingTeam, category, prompt, winner }) => `${drawingTeam ?? artist} drew “${prompt}” [${category}] · ${winner ?? "Missed"}`);
   copy([name, "", "Useless points", ...scoreboard, "", "Rounds", ...rounds].join("\n"), "Party results copied for Discord.");
 });
 
 data.party.id ??= crypto.randomUUID();
+if (data.party.roll && !data.party.roll.pending && !data.party.round) {
+  const team = teams().find(team => team.name === data.party.roll.team);
+  if (team) team.position = data.party.roll.from;
+  delete data.party.roll;
+}
 if (["post", "guess"].includes(data.party.round?.phase)) {
   data.party.round.phase = "score";
   data.party.round.deadline = null;

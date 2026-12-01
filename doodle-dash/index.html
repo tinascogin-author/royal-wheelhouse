@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=themes">
-<script type="module" src="app.js?v=themes"></script>
+<link rel="stylesheet" href="style.css?v=turns">
+<script type="module" src="app.js?v=turns"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=themes" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=turns" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -71,11 +71,10 @@
 </label>
 <form id="setup">
 <h2>Set up a round</h2>
-<label>Drawing team <select id="drawing-team" required></select></label>
+<p id="current-turn" role="status"></p>
 <button id="roll-die" type="button">Roll die</button>
 <button id="undo-roll" type="button" hidden>Undo roll</button>
 <p id="turn-roll" role="status"></p>
-<label>Artist <select id="artist" required></select></label>
 <a href="#team-roster">Manage teams</a>
 <label>Category <select id="category"></select></label>
 <button type="submit">Spin for a prompt</button>
@@ -87,10 +86,9 @@
 </details>
 <form id="score" hidden>
 <h2>Award the useless point</h2>
-<label id="team-score">First team to guess correctly <select id="winning-team"></select></label>
 <label id="legacy-score" hidden>First correct guesser <input id="guesser" maxlength="80" placeholder="@handle"></label>
-<button type="submit">Award point</button>
-<button type="button" id="no-guess">No correct guess · award drawing team</button>
+<button type="submit">Correct guess · move team</button>
+<button type="button" id="no-guess">Miss · pass turn</button>
 </form>
 <div id="crowd-controls" hidden>
 <label>During drawing
@@ -116,6 +114,8 @@
 </section>
 <section class="party-results" id="team-roster">
 <h2>Teams</h2>
+<button type="button" id="draw-order">Draw turn order</button>
+<ol id="turn-order"></ol>
 <p id="teams-empty">Add a team before setting up a round.</p>
 <ul id="teams"></ul>
 <form id="add-team">
