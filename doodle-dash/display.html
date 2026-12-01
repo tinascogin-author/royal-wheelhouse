@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash · Player Display</title>
-<link rel="stylesheet" href="style.css?v=rolling-die">
-<script type="module" src="display.js?v=rolling-die"></script>
+<link rel="stylesheet" href="style.css?v=tabletop">
+<script type="module" src="display.js?v=tabletop"></script>
 </head>
 <body class="player-display">
 <header><h1>Doodle Dash</h1></header>
 <main>
 <section class="dash-board" aria-labelledby="board-heading">
 <h2 id="board-heading">Doodle Dash Board</h2>
+<div class="tabletop-window" tabindex="0" role="region" aria-label="Game board track"><div class="tabletop">
+<div class="board-inscription" aria-hidden="true">Doodle Dash</div>
+<svg class="board-rail" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path id="board-rail"/></svg>
 <ol id="board-squares" class="board-squares"></ol>
+<div id="board-tokens" class="board-tokens"></div>
+</div></div>
 <ul id="board-legend" class="board-legend" aria-label="Square colors"></ul>
 
 <p id="roll-status" role="status"></p>

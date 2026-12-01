@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash</title>
-<link rel="stylesheet" href="style.css?v=rolling-die">
-<script type="module" src="app.js?v=rolling-die"></script>
+<link rel="stylesheet" href="style.css?v=tabletop">
+<script type="module" src="app.js?v=tabletop"></script>
 </head>
 <body>
-<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=rolling-die" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
+<header><h1>Doodle Dash</h1><nav aria-label="Party controls"><a class="button" href="display.html?v=tabletop" target="doodle-dash-display" rel="noopener">Open player display</a> <button id="new-party">New party</button></nav></header>
 <dialog id="party-dialog" aria-labelledby="party-dialog-title">
 <form id="party-form">
 <h2 id="party-dialog-title">Start a new party</h2>
@@ -42,7 +42,12 @@
 <main>
 <section class="dash-board" aria-labelledby="board-heading">
 <div class="board-header"><h2 id="board-heading">Doodle Dash Board</h2><button id="board-die" class="board-die" type="button" aria-label="Roll die" disabled><span>—</span></button></div>
+<div class="tabletop-window" tabindex="0" role="region" aria-label="Game board track"><div class="tabletop">
+<div class="board-inscription" aria-hidden="true">Doodle Dash</div>
+<svg class="board-rail" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path id="board-rail"/></svg>
 <ol id="board-squares" class="board-squares"></ol>
+<div id="board-tokens" class="board-tokens"></div>
+</div></div>
 <ul id="board-legend" class="board-legend" aria-label="Square colors"></ul>
 <p id="roll-status" role="status"></p>
 </section>
@@ -122,6 +127,7 @@
 <label>Player 1 <input id="team-member-1" required maxlength="80"></label>
 <label>Player 2 <input id="team-member-2" required maxlength="80"></label>
 <label>Player 3 (optional) <input id="team-member-3" maxlength="80"></label>
+<fieldset id="pick-piece"><legend>Choose a game piece</legend><div id="piece-options"></div></fieldset>
 <button type="submit">Add team</button>
 <p id="team-status" role="status"></p>
 </form>

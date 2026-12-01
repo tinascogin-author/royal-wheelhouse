@@ -1,79 +1,155 @@
 export const lastSquare = 23;
-
-const pieces = [
-  ["car", "M3 16v-4l4-1 3-5h9l4 5 4 2v3H3m7-5h12M8 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4m14 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4"],
-  ["duck", "M6 12c2 1 4 2 7 1-2-3 0-8 4-8 3 0 4 2 4 4l5 1-4 3c3 7-3 10-9 9-5-1-9-4-7-10m6 5q4 3 7 0m-1-8h.1"],
-  ["cat", "M6 12 5 4l7 5h5l7-5-1 8c4 7-2 11-8 11S2 19 6 12m4 3h.1m10 0h.1m-7 3 2 1 2-1m-9 1-5-1m20 1 4-1"],
-  ["mushroom", "M3 15C5 3 21 1 27 15c-5 3-19 3-24 0m9 2-1 7h8l-2-7M10 9h.1m7-2h.1m4 5h.1"],
-  ["striped cat", "M6 12 5 4l7 5h5l7-5-1 8c4 7-2 11-8 11S2 19 6 12m4 3h.1m10 0h.1m-7 3 2 1 2-1M13 9l1 3m2-3 1 3"],
-  ["roller skate", "M7 3h10v9l7 3q4 1 3 5H5V9l2-6m3 6h7m-7 3h7M8 21a2 2 0 1 0 0 4 2 2 0 0 0 0-4m13 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4"],
+export const collectibles = [
+  ["duck", "Duck"], ["car", "Retro car"], ["mushroom", "Toadstool"],
+  ["skate", "Roller skate"], ["cat", "Sleeping cat"], ["telephone", "Rotary telephone"],
+  ["pencil", "Pencil"], ["star", "Star"],
 ];
+
+const path = [
+  [9, 16], [24, 12], [39, 14], [54, 19], [70, 17], [86, 13],
+  [92, 32], [77, 39], [61, 37], [46, 33], [30, 36], [14, 39],
+  [8, 59], [23, 63], [39, 59], [55, 56], [70, 60], [86, 62],
+  [92, 81], [77, 87], [61, 83], [45, 79], [29, 84], [12, 87],
+];
+
+let previousBoard;
+let previousMove;
+const namespace = "http://www.w3.org/2000/svg";
+const categoryColors = {
+  "What the Actual Fantasy?!": "#e9b84d",
+  "Morbid Curiosities": "#3b8176",
+  "Questionable Realities": "#d77b45",
+  "Nostalgically Evil": "#96a057",
+  "Glorious Nonsense": "#e29287",
+};
 
 export function createBoard(categories) {
   return Array.from({ length: lastSquare + 1 }, (_, index) =>
     index === 0 || index === lastSquare ? null : categories[(index - 1) % categories.length] ?? null);
 }
 
-function colorTile(tile, index) {
-  tile.classList.add("square-" + index);
-  if (index >= 7) tile.style.backgroundColor = `hsl(${index * 137.508 % 360} 70% 78%)`;
+export function assignedPieces(teams) {
+  const used = new Set(teams.map(team => team.piece).filter(Boolean));
+  return teams.map(team => {
+    if (team.piece) return team.piece;
+    const available = collectibles.find(([id]) => !used.has(id))?.[0];
+    if (available) used.add(available);
+    return available;
+  });
 }
 
-function teamPiece(team, index) {
-  const namespace = "http://www.w3.org/2000/svg";
-  const [shape, drawing] = pieces[index % pieces.length];
-  const marker = document.createElement("span");
-  marker.className = "team-piece piece-" + index % pieces.length;
-  marker.title = `${team.name} · ${shape}`;
-  const svg = document.createElementNS(namespace, "svg");
-  svg.setAttribute("viewBox", "0 0 30 28");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(namespace, "path");
-  path.setAttribute("d", drawing);
-  svg.append(path);
-  marker.append(svg, team.name);
-  return marker;
+export function pieceImage(piece) {
+  const image = document.createElement("img");
+  image.src = "./pieces/" + piece + ".png";
+  image.alt = "";
+  image.draggable = false;
+  return image;
 }
 
-export function renderBoard(board, teams, roll, active, winner, lastDie) {
-  const die = document.getElementById("board-die");
-  const value = roll?.die ?? lastDie;
+function colorTile(tile, category, index) {
+  tile.style.setProperty("--tile-color", categoryColors[category] ?? `hsl(${index * 137.508 % 360} 42% 73%)`);
+}
+
+export function paintDie(die, value) {
+  die.dataset.face = value ?? "";
   die.firstElementChild.textContent = value ?? "—";
-  const result = value ? "Die rolled " + value : "Die has not been rolled";
-  die.setAttribute("aria-label", die.tagName === "BUTTON" ? "Roll die. " + result : result);
+}
 
+function positionFrame([x, y], jump = 0) {
+  return { left: x + "%", top: y + "%", transform: `translate(-50%, calc(-50% - ${jump}px))` };
+}
+
+function hop(marker, move, destination) {
+  const frames = [positionFrame(path[move.from])];
+  for (let step = move.from + 1; step <= move.to; step++) {
+    const [x, y] = path[step - 1];
+    const [nextX, nextY] = path[step];
+    frames.push(positionFrame([(x + nextX) / 2, (y + nextY) / 2], 15));
+    frames.push(positionFrame(step === move.to ? destination : path[step]));
+  }
+  const animation = marker.animate(frames, { duration: Math.max(1, move.to - move.from) * 190, easing: "linear" });
+  animation.onfinish = () => marker.animate([{ filter: "brightness(1.35)" }, { filter: "brightness(1)" }], { duration: 360 });
+}
+
+function renderTrack(board, teams, pending, active, winner, move) {
   const categories = [...new Set(board.filter(Boolean))];
   const squares = document.getElementById("board-squares");
+  const tokens = document.getElementById("board-tokens");
+  const rail = document.getElementById("board-rail");
+  rail.setAttribute("d", path.map(([x, y], index) => (index ? "L" : "M") + x * 10 + " " + y * 4).join(" "));
   squares.replaceChildren(...board.map((category, index) => {
-    const square = document.createElement("li");
-    const row = Math.floor(index / 6);
-    const column = index % 6;
-    square.style.gridRow = row + 1;
-    square.style.gridColumn = row % 2 ? 6 - column : column + 1;
-    square.className = "track-square";
-    if (index < lastSquare) square.classList.add(column === 5 ? "track-down" : row % 2 ? "track-left" : "track-right");
-    if (category) colorTile(square, categories.indexOf(category));
-    else square.classList.add("special-square");
-    const pending = roll?.pending && roll.position === index;
-    if (pending) square.classList.add("pending-square");
-    const label = index === 0 ? "Start" : index === lastSquare ? "Finish" : index + 1;
-    square.setAttribute("aria-label", [label, category, pending ? "Pending landing" : ""].filter(Boolean).join(" · "));
-    const title = document.createElement("strong");
-    title.textContent = label;
-    square.append(title);
-    teams.forEach((team, teamIndex) => {
-      if ((team.position ?? 0) === index) square.append(teamPiece(team, teamIndex));
-    });
-    return square;
+    const tile = document.createElement("li");
+    const [x, y] = path[index];
+    tile.style.left = x + "%";
+    tile.style.top = y + "%";
+    tile.style.setProperty("--tilt", [-6, 3, -3, 5, -4, 2][index % 6] + "deg");
+    tile.className = "track-square";
+    if (category) colorTile(tile, category, categories.indexOf(category));
+    else tile.classList.add("special-square");
+    if (pending === index) tile.classList.add("pending-square");
+    const label = index === 0 ? "Start" : index === lastSquare ? "Finish" : String(index + 1);
+    tile.setAttribute("aria-label", [label, category, pending === index ? "Pending landing" : ""].filter(Boolean).join(" · "));
+    tile.textContent = label;
+    return tile;
   }));
+
+  const pieces = assignedPieces(teams);
+  const markers = [];
+  const moving = previousBoard && move?.id && move.id !== previousMove && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  board.forEach((_, index) => {
+    const occupants = teams.filter(team => (team.position ?? 0) === index);
+    occupants.forEach((team, slot) => {
+      const piece = pieces[teams.indexOf(team)];
+      if (!piece) return;
+      const marker = document.createElement("span");
+      marker.className = "board-piece";
+      if (team.name === active && !winner) marker.classList.add("active-piece");
+      marker.title = team.name;
+      marker.setAttribute("aria-label", team.name);
+      marker.setAttribute("role", "img");
+      marker.append(pieceImage(piece));
+      const [x, y] = path[index];
+      const wide = occupants.length > 4;
+      const cols = Math.min(occupants.length, wide ? 4 : 3);
+      const destination = [
+        x + ((slot % cols) - (Math.min(cols, occupants.length - Math.floor(slot / cols) * cols) - 1) / 2) * 3.1,
+        y + (Math.floor(slot / cols) - (Math.ceil(occupants.length / cols) - 1) / 2) * 6.1 + 1,
+      ];
+      Object.assign(marker.style, positionFrame(destination));
+      markers.push({ marker, destination, team });
+    });
+  });
+  tokens.replaceChildren(...markers.map(({ marker }) => marker));
+  if (moving) {
+    const match = markers.find(({ team }) => team.name === move.team);
+    if (match) hop(match.marker, move, match.destination);
+  }
   document.getElementById("board-legend").replaceChildren(...categories.map((category, index) => {
     const item = document.createElement("li");
-    colorTile(item, index);
+    colorTile(item, category, index);
     item.textContent = category;
     return item;
   }));
+  previousMove = move?.id;
+}
+
+export function renderBoard(board, teams, roll, active, winner, lastDie, move) {
+  const die = document.getElementById("board-die");
+  const value = roll?.die ?? lastDie;
+  paintDie(die, value);
+  const result = value ? "Die rolled " + value : "Die has not been rolled";
+  die.setAttribute("aria-label", die.tagName === "BUTTON" ? "Roll die. " + result : result);
+
+  const pending = roll?.pending ? roll.position : null;
+  const signature = JSON.stringify([board, teams, pending, active, winner, move?.id]);
+  if (signature !== previousBoard) {
+    renderTrack(board, teams, pending, active, winner, move);
+    previousBoard = signature;
+  }
+  const status = document.getElementById("roll-status");
+  status.classList.toggle("board-victory", Boolean(winner));
   const landing = roll && (board[roll.position] || (roll.position === lastSquare ? "Finish · choose a category" : "Choose a category"));
-  document.getElementById("roll-status").textContent = winner ? `${winner} wins!` : roll
+  status.textContent = winner ? `${winner} wins!` : roll
     ? `${roll.team} rolled ${roll.die} · aiming for square ${roll.position + 1} · ${landing}`
     : active ? `${active} is up.` : "";
 }

@@ -1,5 +1,5 @@
 import { themedCategories, themeDescriptions } from "./themed-prompts.js";
-import { createBoard, renderBoard } from "./board.js?v=rolling-die";
+import { createBoard, paintDie, renderBoard } from "./board.js?v=tabletop";
 
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");
@@ -33,7 +33,7 @@ let boardState;
 
 function showBoard() {
   const { board, party } = boardState;
-  renderBoard(board, party?.teams ?? [], party?.roll, party?.order?.[party.turnIndex ?? 0], party?.boardWinner, party?.lastDie);
+  renderBoard(board, party?.teams ?? [], party?.roll, party?.order?.[party.turnIndex ?? 0], party?.boardWinner, party?.lastDie, party?.lastMove);
   const value = party?.roll?.die ?? party?.lastDie;
   dieMessage.textContent = value ? "Rolled " + value : "Waiting for a roll";
 }
@@ -54,16 +54,16 @@ function updateBoard(board, party, animate) {
   }
 
   lastAnimatedRoll = roll.id;
-  renderBoard(board, party.teams ?? [], null);
+  renderBoard(board, party.teams ?? [], null, party.order?.[party.turnIndex ?? 0], null, null, party.lastMove);
   dieMessage.textContent = roll.team + " is rolling…";
   die.setAttribute("aria-label", "Die rolling");
   die.classList.add("is-rolling");
   const frames = [2, 5, 3, 6, 1, 4, 2, 5];
   let frame = 0;
-  die.firstElementChild.textContent = frames[frame++];
+  paintDie(die, frames[frame++]);
   rollAnimation = setInterval(() => {
     if (frame < frames.length) {
-      die.firstElementChild.textContent = frames[frame++];
+      paintDie(die, frames[frame++]);
       return;
     }
     clearInterval(rollAnimation);

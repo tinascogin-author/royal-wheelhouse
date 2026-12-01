@@ -1,4 +1,4 @@
-import { createBoard, lastSquare, renderBoard } from "./board.js?v=rolling-die";
+import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=tabletop";
 
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
@@ -66,10 +66,24 @@ function renderTeams() {
     item.textContent = name + (name === activeTeam() && !data.party.boardWinner ? " · up now" : "");
     return item;
   }));
+  const assigned = assignedPieces(teams());
+  el("add-team").hidden = Boolean(data.party.order) || assigned.length >= collectibles.length;
+  el("piece-options").replaceChildren(...collectibles.map(([id, name]) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "piece";
+    input.value = id;
+    input.required = true;
+    input.disabled = assigned.includes(id);
+    label.append(input, pieceImage(id), name);
+    return label;
+  }));
   el("teams-empty").hidden = teams().length > 0;
-  el("teams").replaceChildren(...teams().map(({name, members}) => {
+  el("teams").replaceChildren(...teams().map(({name, members}, index) => {
     const row = document.createElement("li");
-    row.textContent = name + " · " + members.join(", ");
+    if (assigned[index]) row.append(pieceImage(assigned[index]));
+    row.append(name + " · " + members.join(", "));
     return row;
   }));
 }
@@ -85,6 +99,7 @@ el("draw-order").addEventListener("click", () => {
   data.party.turnIndex = 0;
   save();
   renderTeams();
+  el("turn-order").animate([{ opacity: .35, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450 });
   refreshBoard();
 });
 el("add-team").addEventListener("submit", event => {
@@ -103,7 +118,14 @@ el("add-team").addEventListener("submit", event => {
     status.textContent = "Enter two or three different players who aren’t already on a team.";
     return;
   }
-  (data.party.teams ??= []).push({ name, members });
+  const piece = new FormData(event.currentTarget).get("piece");
+  const assigned = assignedPieces(teams());
+  if (!collectibles.some(([id]) => id === piece) || assigned.includes(piece)) {
+    status.textContent = "Choose an available game piece.";
+    return;
+  }
+  teams().forEach((team, index) => { team.piece ??= assigned[index]; });
+  (data.party.teams ??= []).push({ name, members, piece });
   save();
   renderTeams();
   event.currentTarget.reset();
@@ -114,7 +136,7 @@ el("add-team").addEventListener("submit", event => {
 const thinkSeconds = 30;
 function refreshBoard() {
   const { board, roll, round } = data.party;
-  renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner, data.party.lastDie);
+  renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner, data.party.lastDie, data.party.lastMove);
   const rollDisabled = !activeTeam() || Boolean(roll || round || data.party.boardWinner);
   el("roll-die").disabled = rollDisabled;
   el("board-die").disabled = rollDisabled;
@@ -426,6 +448,7 @@ function score(guessed) {
     const team = teams().find(team => team.name === round.team);
     if (guessed) {
       team.position = roll.position;
+      data.party.lastMove = { id: roll.id ?? crypto.randomUUID(), team: team.name, from: roll.from, to: roll.position };
       if (team.position === lastSquare) data.party.boardWinner = team.name;
     }
     results.push({ category: round.category, prompt: round.prompt, answerType: round.answerType,
