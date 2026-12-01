@@ -1,4 +1,4 @@
-import { createBoard, lastSquare, renderBoard } from "./board.js?v=turns";
+import { createBoard, lastSquare, renderBoard } from "./board.js?v=big-die";
 
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
@@ -45,7 +45,7 @@ const formatHandle = value => value.trim().replace(/^@+/, "").trim();
 const setStatus = message => { el("status").textContent = message; };
 
 const audienceView = el("audience-view");
-audienceView.value = data.party.audienceView ?? "leaderboard";
+audienceView.value = ["discussion", "code"].includes(data.party.audienceView) ? data.party.audienceView : "results";
 audienceView.addEventListener("change", () => {
   data.party.audienceView = audienceView.value;
   save();
@@ -114,14 +114,16 @@ el("add-team").addEventListener("submit", event => {
 const thinkSeconds = 30;
 function refreshBoard() {
   const { board, roll, round } = data.party;
-  renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner);
-  el("roll-die").disabled = !activeTeam() || Boolean(roll || round || data.party.boardWinner);
+  renderBoard(board ?? createBoard(boardCategories()), teams(), roll, activeTeam(), data.party.boardWinner, data.party.lastDie);
+  const rollDisabled = !activeTeam() || Boolean(roll || round || data.party.boardWinner);
+  el("roll-die").disabled = rollDisabled;
+  el("board-die").disabled = rollDisabled;
   el("current-turn").textContent = data.party.boardWinner ? data.party.boardWinner + " wins!" : activeTeam() ? activeTeam() + " is up." : "Add at least two teams and draw turn order.";
   el("undo-roll").hidden = !roll || Boolean(round);
   el("turn-roll").textContent = el("roll-status").textContent;
 }
 
-el("roll-die").addEventListener("click", () => {
+function rollDie() {
   const party = data.party;
   const team = teams().find(entry => entry.name === activeTeam());
   if (!team || party.roll || party.round || party.boardWinner) return;
@@ -132,14 +134,18 @@ el("roll-die").addEventListener("click", () => {
     return;
   }
   const die = 1 + Math.floor(Math.random() * 6);
+  party.lastDie = die;
   party.roll = { team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
   save();
   refreshBoard();
-});
+}
+el("roll-die").addEventListener("click", rollDie);
+el("board-die").addEventListener("click", rollDie);
 
 el("undo-roll").addEventListener("click", () => {
   const { roll, round } = data.party;
   if (!roll || round) return;
+  delete data.party.lastDie;
   delete data.party.roll;
   save();
   refreshBoard();
@@ -603,7 +609,7 @@ el("party-form").addEventListener("submit", event => {
     data.archive.push(data.party);
   }
   data.party = { ...makeParty(name), id: crypto.randomUUID() };
-  audienceView.value = "leaderboard";
+  audienceView.value = "results";
   el("team-status").textContent = "";
   renderTeams();
   el("guesser").value = "";

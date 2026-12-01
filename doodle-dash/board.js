@@ -35,7 +35,13 @@ function teamPiece(team, index) {
   return marker;
 }
 
-export function renderBoard(board, teams, roll, active, winner) {
+export function renderBoard(board, teams, roll, active, winner, lastDie) {
+  const die = document.getElementById("board-die");
+  const value = roll?.die ?? lastDie;
+  die.firstElementChild.textContent = value ?? "—";
+  const result = value ? "Die rolled " + value : "Die has not been rolled";
+  die.setAttribute("aria-label", die.tagName === "BUTTON" ? "Roll die. " + result : result);
+
   const categories = [...new Set(board.filter(Boolean))];
   const squares = document.getElementById("board-squares");
   squares.replaceChildren(...board.map((category, index) => {

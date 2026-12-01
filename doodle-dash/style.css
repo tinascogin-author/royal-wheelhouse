@@ -347,3 +347,19 @@ header h1 {
 .piece-1, .piece-4 { color: #804422; }
 .piece-2, .piece-5 { color: #526421; }
 .piece-3 { color: #8b3427; }
+
+.board-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+.board-die {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(4.25rem, 12vw, 7rem);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 20%;
+  color: #fff7d4;
+  background: radial-gradient(at 25% 15%, #35816c, var(--teal));
+  box-shadow: .25rem .3rem 0 var(--ink), inset 0 0 0 3px #ffffff35;
+  font: 900 clamp(2.75rem, 8vw, 5rem)/1 Georgia, serif;
+}
+.board-die:disabled { opacity: 1; box-shadow: .25rem .3rem 0 var(--ink), inset 0 0 0 3px #ffffff35; }

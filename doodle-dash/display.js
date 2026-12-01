@@ -1,5 +1,5 @@
 import { themedCategories, themeDescriptions } from "./themed-prompts.js";
-import { createBoard, renderBoard } from "./board.js?v=turns";
+import { createBoard, renderBoard } from "./board.js?v=big-die";
 
 const storageKey = "doodle-dash-v1";
 const partyName = document.getElementById("party");
@@ -8,7 +8,6 @@ const crowdPanel = document.getElementById("crowd-panel");
 const crowdTitle = document.getElementById("crowd-title");
 const crowdCard = document.getElementById("crowd-card");
 const resultsPanel = document.getElementById("results-panel");
-const leaderboardPanel = document.getElementById("leaderboard-panel");
 const codePanel = document.getElementById("code-panel");
 const welcomeCode = document.getElementById("welcome-code");
 welcomeCode.replaceChildren(...[...codePanel.children].map(node => node.cloneNode(true)));
@@ -20,22 +19,9 @@ function resultItem(text) {
 }
 
 function renderResults(results) {
-  const counts = new Map();
-  for (const { winner, drawingTeam } of results) {
-    if (!drawingTeam || !winner) continue;
-    const key = winner.toLowerCase();
-    const score = counts.get(key) ?? { winner, points: 0 };
-    score.points++;
-    counts.set(key, score);
-  }
-  const leaders = [...counts.values()]
-    .sort((a, b) => b.points - a.points || a.winner.localeCompare(b.winner));
-  document.getElementById("leaderboard").replaceChildren(...leaders.map(({ winner, points }) =>
-    resultItem(`${winner} · ${points} ${points === 1 ? "point" : "points"}`)));
   document.getElementById("completed-rounds").replaceChildren(...results.slice().reverse().map(
     ({ artist, prompt, winner, guessed, drawingTeam }) =>
       resultItem(`${drawingTeam ?? "@" + artist} drew “${prompt}” · ${winner ? (guessed ? "Solved" : "Point awarded") + " · " + winner : "Missed"}`)));
-  document.getElementById("leaderboard-empty").hidden = leaders.length > 0;
   document.getElementById("results-empty").hidden = results.length > 0;
 }
 
@@ -43,9 +29,8 @@ function readParty() {
   const data = JSON.parse(localStorage.getItem(storageKey));
   const party = data?.party;
   const round = party?.round;
-  const view = party?.audienceView ?? "leaderboard";
-  resultsPanel.hidden = view !== "results";
-  leaderboardPanel.hidden = view !== "leaderboard";
+  const view = party?.audienceView ?? "results";
+  resultsPanel.hidden = view === "discussion" || view === "code";
   crowdPanel.hidden = view !== "discussion";
   codePanel.hidden = view !== "code";
   welcomeCode.hidden = view === "code";
@@ -67,7 +52,7 @@ function readParty() {
     }
     return item;
   }));
-  renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll, party?.order?.[party.turnIndex ?? 0], party?.boardWinner);
+  renderBoard(party?.board ?? createBoard(categories), party?.teams ?? [], party?.roll, party?.order?.[party.turnIndex ?? 0], party?.boardWinner, party?.lastDie);
 }
 
 window.addEventListener("storage", event => {
