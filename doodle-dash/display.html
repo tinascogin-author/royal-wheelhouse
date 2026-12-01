@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doodle Dash · Player Display</title>
-<link rel="stylesheet" href="style.css?v=big-die">
-<script type="module" src="display.js?v=big-die"></script>
+<link rel="stylesheet" href="style.css?v=rolling-die">
+<script type="module" src="display.js?v=rolling-die"></script>
 </head>
 <body class="player-display">
 <header><h1>Doodle Dash</h1></header>
 <main>
 <section class="dash-board" aria-labelledby="board-heading">
-<div class="board-header"><h2 id="board-heading">Doodle Dash Board</h2><div id="board-die" class="board-die" aria-label="Die has not been rolled"><span>—</span></div></div>
+<h2 id="board-heading">Doodle Dash Board</h2>
 <ol id="board-squares" class="board-squares"></ol>
 <ul id="board-legend" class="board-legend" aria-label="Square colors"></ul>
 
@@ -23,7 +23,12 @@
 <h2>Categories</h2>
 <ul id="player-categories"></ul>
 </section>
-<section id="audience-panel" aria-label="Party dashboard">
+<section class="audience-die-card" aria-labelledby="audience-die-title">
+<h2 id="audience-die-title">The roll</h2>
+<div id="board-die" class="board-die" role="img" aria-label="Die has not been rolled"><span aria-hidden="true">—</span></div>
+<p id="die-message" role="status">Waiting for a roll</p>
+</section>
+<section id="audience-panel" class="audience-details" aria-label="Party dashboard">
 <div id="results-panel">
 <h2>Party results</h2>
 <p id="results-empty">No completed rounds yet.</p>

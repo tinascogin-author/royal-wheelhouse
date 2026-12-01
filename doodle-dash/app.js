@@ -1,4 +1,4 @@
-import { createBoard, lastSquare, renderBoard } from "./board.js?v=big-die";
+import { createBoard, lastSquare, renderBoard } from "./board.js?v=rolling-die";
 
 import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
 
@@ -135,7 +135,7 @@ function rollDie() {
   }
   const die = 1 + Math.floor(Math.random() * 6);
   party.lastDie = die;
-  party.roll = { team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
+  party.roll = { id: crypto.randomUUID(), team: team.name, die, from, position: Math.min(lastSquare, from + die), pending: true };
   save();
   refreshBoard();
 }

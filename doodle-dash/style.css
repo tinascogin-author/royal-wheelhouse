@@ -363,3 +363,25 @@ header h1 {
   font: 900 clamp(2.75rem, 8vw, 5rem)/1 Georgia, serif;
 }
 .board-die:disabled { opacity: 1; box-shadow: .25rem .3rem 0 var(--ink), inset 0 0 0 3px #ffffff35; }
+
+.audience-die-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .85rem;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, #fff5ce, #f3cba2);
+}
+.audience-die-card h2, .audience-die-card p { margin: 0; }
+.audience-die-card .board-die { width: clamp(6rem, 13vw, 10rem); font-size: clamp(4rem, 9vw, 7rem); }
+.audience-details { grid-column: 1 / -1; }
+.board-die.is-rolling { animation: die-tumble .92s ease both; }
+@keyframes die-tumble {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  22% { transform: rotate(-25deg) translateY(-.55rem); }
+  48% { transform: rotate(23deg) translateY(.3rem) scale(.94); }
+  72% { transform: rotate(-11deg) translateY(-.28rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-die.is-rolling { animation: none; }
+}
