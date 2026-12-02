@@ -1,7 +1,7 @@
-import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=top-face";
+import { assignedPieces, collectibles, createBoard, lastSquare, pieceImage, renderBoard } from "./board.js?v=prompt-refresh";
 
-import { fairDie, rollDuration, rolling } from "./die.js?v=top-face";
-import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js";
+import { fairDie, rollDuration, rolling } from "./die.js?v=prompt-refresh";
+import { answerTypes, themedCategories, themedBanks } from "./themed-prompts.js?v=prompt-refresh";
 
 const el = id => document.getElementById(id);
 const storageKey = "doodle-dash-v1";
@@ -143,6 +143,17 @@ el("undo-roll").addEventListener("click", () => {
   refreshBoard();
 });
 
+if (data.promptBankEdition !== "december-2026") {
+  const previous = {};
+  for (const category of themedCategories) {
+    if (!Object.hasOwn(data.promptBanks ?? {}, category)) continue;
+    previous[category] = data.promptBanks[category];
+    delete data.promptBanks[category];
+  }
+  if (Object.keys(previous).length) data.previousThemedPromptBanks = previous;
+  data.promptBankEdition = "december-2026";
+}
+
 const boardCategories = () => themedCategories.filter(category => categoryPrompts(category).length);
 const categoryPrompts = category => {
   const saved = Object.hasOwn(data.promptBanks ?? {}, category) ? data.promptBanks[category] : null;
@@ -166,14 +177,14 @@ el("manage-prompts").addEventListener("click", () => {
   renderPromptList();
 });
 
-const promptKey = prompt => prompt.trim().replace(/\s+/g, " ").toLowerCase();
+const promptKey = (answer, type = "") => JSON.stringify([answer.trim().replace(/\s+/g, " ").toLowerCase(), type]);
 
 el("check-prompt-duplicates").addEventListener("click", () => {
   const category = el("prompt-category").value;
   const prompts = categoryPrompts(category);
   const groups = new Map();
   prompts.forEach((prompt, index) => {
-    const key = promptKey(prompt.answer);
+    const key = promptKey(prompt.answer, prompt.type);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(index + 1);
   });
@@ -181,7 +192,7 @@ el("check-prompt-duplicates").addEventListener("click", () => {
   const matches = el("duplicate-matches");
   matches.replaceChildren(...duplicates.map(rows => {
     const item = document.createElement("li");
-    item.textContent = `“${prompts[rows[0] - 1].answer}” · rows ${rows.join(", ")}`;
+    item.textContent = `“${prompts[rows[0] - 1].answer}” · ${prompts[rows[0] - 1].type} · rows ${rows.join(", ")}`;
     return item;
   }));
   matches.hidden = duplicates.length === 0;
@@ -223,9 +234,9 @@ function renderPromptList() {
         el("prompt-status").textContent = "Select an answer type.";
         return;
       }
-      const key = promptKey(replacement);
+      const key = promptKey(replacement, typeSelect.value);
       const duplicates = prompts.filter((_, position) => position !== index);
-      if (!replacement || duplicates.some(entry => promptKey(entry.answer) === key)) {
+      if (!replacement || duplicates.some(entry => promptKey(entry.answer, entry.type) === key)) {
         el("prompt-status").textContent = "Enter a non-empty prompt that isn’t already in this category.";
         return;
       }
@@ -255,7 +266,7 @@ el("add-prompts").addEventListener("submit", event => {
   event.preventDefault();
   const category = el("prompt-category").value;
   const input = el("prompt-input");
-  const seen = new Set(categoryPrompts(category).map(({ answer }) => promptKey(answer)));
+  const seen = new Set(categoryPrompts(category).map(({ answer, type }) => promptKey(answer, type)));
   const additions = [];
   for (const line of input.value.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -264,7 +275,7 @@ el("add-prompts").addEventListener("submit", event => {
       el("prompt-status").textContent = "Enter one Answer | Type per line using one of the four listed types.";
       return;
     }
-    const key = promptKey(answer);
+    const key = promptKey(answer, type);
     if (seen.has(key)) continue;
     additions.push({ answer, type });
     seen.add(key);
@@ -446,8 +457,8 @@ el("setup").addEventListener("submit", event => {
     setStatus("Add prompts to this category before spinning.");
     return;
   }
-  const used = new Set(data.party.results.filter(result => result.category === category).map(result => result.prompt));
-  const available = bank.filter(({ answer }) => !used.has(answer));
+  const used = new Set(data.party.results.filter(result => result.category === category).map(result => promptKey(result.prompt, result.answerType)));
+  const available = bank.filter(({ answer, type }) => !used.has(promptKey(answer, type)));
   const pool = available.length ? available : bank;
   const entry = pool[Math.floor(Math.random() * pool.length)];
   data.party.round = {

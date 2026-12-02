@@ -1,8 +1,8 @@
-const cacheName = "doodle-dash-shell-v6";
+const cacheName = "doodle-dash-shell-v7";
 const files = [
-  "./", "./index.html", "./display.html?v=top-face", "./display.html",
-  "./style.css?v=top-face", "./app.js?v=top-face", "./display.js?v=top-face",
-  "./board.js?v=top-face", "./die.js?v=top-face", "./themed-prompts.js", "./retro-doodle-paper.png",
+  "./", "./index.html", "./display.html?v=prompt-refresh", "./display.html",
+  "./style.css?v=prompt-refresh", "./app.js?v=prompt-refresh", "./display.js?v=prompt-refresh",
+  "./board.js?v=prompt-refresh", "./die.js?v=prompt-refresh", "./themed-prompts.js?v=prompt-refresh", "./retro-doodle-paper.png",
   "./vendor/three.module.min.js", "./vendor/three.core.min.js",
   ...["duck", "car", "mushroom", "skate", "cat", "telephone", "pencil", "star"].map(name => "./pieces/" + name + ".png"),
 ];
